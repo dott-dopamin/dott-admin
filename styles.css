@@ -2003,3 +2003,9 @@ body.recommend-open{overflow:hidden}
   .dash-wait-event strong,.dash-wait-request b{font-size:11px}
   .dash-wait-event span,.dash-wait-request span{font-size:9px}
 }
+
+/* Wait conversion: names and archived movement history */
+.schedule-wait-admin-content{min-width:0;display:flex;flex-direction:column;gap:5px}
+.schedule-wait-request-title{font-size:13px;overflow-wrap:anywhere}
+.schedule-wait-origin{display:block;font-size:10px;color:#405bb5;font-weight:600}
+@media(max-width:700px){.schedule-wait-origin{font-size:7px}.schedule-wait-admin-content{width:100%}}
