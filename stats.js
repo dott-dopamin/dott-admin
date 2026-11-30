@@ -20,14 +20,14 @@
     {id: 'other', name: '기타', color: '#c4cedd'}
   ];
   const categoryOf = value => categories.some(x => x.id === value) ? value : 'other';
-  const countMonth = (schedules, month) => schedules.filter(x => inMonth(x.event_date, month) && !isCancelled(x.status)).length;
+  const countMonth = (schedules, month) => schedules.filter(x => inMonth(x.event_date, month) && !x.wait_replaced && !isCancelled(x.status)).length;
 
   function summarize({data, month, today}) {
     if (!MONTH_PATTERN.test(month) || !/^\d{4}-\d{2}-\d{2}$/.test(today)) {
       throw new Error('통계 조회 기간을 확인해 주세요.');
     }
     const currentMonth = today.slice(0, 7);
-    const scheduled = (data.schedules || []).filter(x => inMonth(x.event_date, month) && !isCancelled(x.status));
+    const scheduled = (data.schedules || []).filter(x => inMonth(x.event_date, month) && !x.wait_replaced && !isCancelled(x.status));
     const categoryCounts = Object.fromEntries(categories.map(c => [c.id, 0]));
     scheduled.forEach(x => { categoryCounts[categoryOf(x.category)]++; });
     const people = scheduled.reduce((sum, x) => sum + Math.max(0, Math.floor(number(x.people))), 0);
@@ -107,14 +107,14 @@
       </section>
       ${warnings.length ? `<div class="stats-warning" role="status">⚠ ${warnings.map(x => String(x).replace(/[&<>"']/g, '')).join(' · ')} 데이터 조회에 문제가 있습니다. 통계가 불완전할 수 있어요.</div>` : ''}
       <div class="stats-kpi-grid">
-        ${dashStat('선택 월 예약된 벙',count(model.count, scheduleMissing),'취소된 예약 제외',scheduleMissing ? '' : `전월 ${fmt(model.previousCount)}건`)}
+        ${dashStat('선택 월 예약된 벙',count(model.count, scheduleMissing),'취소·대기 전환으로 이동한 기존 예약 제외',scheduleMissing ? '' : `전월 ${fmt(model.previousCount)}건`)}
         ${dashStat('예약 인원 합계',count(model.people,scheduleMissing),'각 벙의 예약 인원을 더한 값','같은 사람이 여러 번 포함될 수 있음')}
         ${dashStat('회비 납부율',monthlyFeeDisabled ? '—' : percent(model.feeRate,feeMissing),monthlyFeeDisabled?'아직 도래하지 않은 달':`납부 대상 ${count(model.feeTarget,feeMissing)}명 중 ${count(model.paid,feeMissing)}명`, '면제 회원 제외 · 현재 회원 명단 기준')}
         ${dashStat('최근 30일 출석 회원율',percent(model.attendanceRate,activityMissing),`오늘 기준 ${count(model.recentCount,activityMissing)}명 / 재적 ${count(model.activeMembers,activityMissing)}명`,'선택 월과 무관한 최근 활동 지표')}
       </div>
       <div class="stats-panel-grid">
         <section class="stats-panel">
-          <header class="stats-panel-head"><div><h3>예약된 벙 추이</h3><p>선택 월까지 6개월 · 취소 제외</p></div><span class="stats-panel-tag">6 MONTHS</span></header>
+          <header class="stats-panel-head"><div><h3>예약된 벙 추이</h3><p>선택 월까지 6개월 · 취소·대기 전환 이동 제외</p></div><span class="stats-panel-tag">6 MONTHS</span></header>
           ${scheduleMissing ? '<div class="stats-no-data">일정 데이터 조회가 필요합니다.</div>' : `
           <div class="stats-bars" role="group" aria-label="월별 예약된 벙 개수">
             ${model.trend.map(t => `<button type="button" class="stats-bar-cell ${t.month === month ? 'selected' : ''}" data-stats-month="${t.month}" aria-label="${monthLabel(t.month)} ${t.count}건 보기" title="${monthLabel(t.month)} · ${t.count}건">
