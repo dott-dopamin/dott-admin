@@ -2021,3 +2021,8 @@ body.recommend-open{overflow:hidden}
 .wait-answer.confirm{background:#4168b1;border-color:#4168b1;color:#fff}
 .wait-answer.confirm:hover{background:#345795;border-color:#345795}
 @media(max-width:700px){.schedule-wait-admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.schedule-wait-admin-actions .wait-answer,.schedule-wait-admin-actions .wait-delete{min-width:0;padding:8px 4px}}
+
+/* Dashboard: reuse the same wait actions as schedule management. */
+.dash-wait-actions .wait-answer,.dash-wait-actions .wait-delete{white-space:nowrap;flex:0 0 auto}
+@media(max-width:1050px){.dash-wait-item{grid-template-columns:74px minmax(0,1.4fr) 58px minmax(0,1fr)}.dash-wait-actions{grid-column:2/-1;grid-row:2;justify-content:flex-end}}
+@media(max-width:700px){.dash-wait-item{grid-template-columns:54px minmax(0,1fr) auto}.dash-wait-actions{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:stretch}.dash-wait-actions .wait-answer,.dash-wait-actions .wait-delete{min-width:0;padding:8px 4px}}
