@@ -363,8 +363,8 @@ function schedulePanel(p){
       </div>
     </div>
     <div class="table-wrap schedule-table-wrap"><table class="table schedule-table"><thead><tr><th class="check-col"></th><th>날짜</th><th>시간</th><th>카테고리</th><th>일정명</th><th>인원</th><th>벙주</th><th>상태</th><th>대기</th><th>관리</th></tr></thead><tbody>${rows.map(x=>{
-      const cancelled=isCancelledStatus(x.status);
-      return `<tr class="${cancelled?'cancelled-row':''}"><td class="check-col"><input class="schedule-check" type="checkbox" data-schedule-check="${x.id}" ${selectedScheduleIds.has(x.id)?'checked':''}></td><td><span class="schedule-date-desktop">${fmtDate(x.event_date)}</span><span class="schedule-date-mobile">${compactScheduleDate(x.event_date)}</span></td><td>${(x.event_time||'').slice(0,5)}</td><td>${tag(x.category)}</td><td><b>${esc(x.title)}</b></td><td>${x.people||'-'}명</td><td>${esc(x.manager||'')}</td><td><span class="schedule-status ${cancelled?'cancelled':''}">${scheduleStatusLabel(x.status)}</span></td><td>${scheduleWaitSummaryHtml(x)}</td><td><div class="actions"><button class="icon-btn" data-edit="${x.id}">✎</button><button class="icon-btn" data-del="${x.id}">♲</button></div></td></tr>`
+      const cancelled=isCancelledStatus(x.status),moved=isMovedStatus(x.status);
+      return `<tr class="${cancelled?'cancelled-row':moved?'moved-row':''}"><td class="check-col"><input class="schedule-check" type="checkbox" data-schedule-check="${x.id}" ${selectedScheduleIds.has(x.id)?'checked':''}></td><td><span class="schedule-date-desktop">${fmtDate(x.event_date)}</span><span class="schedule-date-mobile">${compactScheduleDate(x.event_date)}</span></td><td>${(x.event_time||'').slice(0,5)}</td><td>${tag(x.category)}</td><td><b>${esc(x.title)}</b></td><td>${x.people||'-'}명</td><td>${esc(x.manager||'')}</td><td><span class="schedule-status ${cancelled?'cancelled':moved?'moved':''}">${scheduleStatusLabel(x.status)}</span></td><td>${scheduleWaitSummaryHtml(x)}</td><td><div class="actions"><button class="icon-btn" data-edit="${x.id}">✎</button><button class="icon-btn" data-del="${x.id}">♲</button></div></td></tr>`
     }).join('')||'<tr><td colspan="10">해당 일정이 없습니다.</td></tr>'}</tbody></table></div>`;
 
   document.getElementById('add').onclick=()=>scheduleModal();
@@ -412,8 +412,8 @@ function normalizeManualTime(v=''){
 }
 
 function scheduleModal(x={}){
-  const currentStatus=isCancelledStatus(x.status)?'취소':'예약';
-  showModal(x.id?'일정 수정':'일정 추가',`<div class="form-grid schedule-form"><div><label class="label">날짜</label><input id="f_date" class="field" type="date" value="${x.event_date||todayYmd()}"></div><div><label class="label">시간</label><input id="f_time" class="field" type="text" inputmode="numeric" maxlength="5" placeholder="예: 19:30" value="${esc((x.event_time||'18:00').slice(0,5))}"></div><div><label class="label">카테고리</label><select id="f_cat" class="field">${CFG.categories.map(c=>`<option value="${c.value}" ${x.category===c.value?'selected':''}>${c.label}</option>`).join('')}</select></div><div><label class="label">인원</label><input id="f_people" class="field" type="number" min="1" value="${x.people||4}"></div><div class="full"><label class="label">일정명</label><input id="f_title" class="field" value="${esc(x.title||'')}"></div><div><div class="label-row"><label class="label">벙주</label><label class="venue-flex-check wait-allow-check"><input id="f_wait_allowed" type="checkbox" ${x.wait_allowed?'checked':''}> 대기 허용</label></div><input id="f_manager" class="field" value="${esc(x.manager||'')}"></div><div><label class="label">상태</label><select id="f_status" class="field"><option value="예약" ${currentStatus==='예약'?'selected':''}>예약</option><option value="취소" ${currentStatus==='취소'?'selected':''}>취소</option></select></div><div class="full"><label class="label">메모</label><textarea id="f_note" class="field" rows="2">${esc(x.note||'')}</textarea></div></div>`,async m=>{
+  const currentStatus=isCancelledStatus(x.status)?'취소':isMovedStatus(x.status)?'이동':'예약';
+  showModal(x.id?'일정 수정':'일정 추가',`<div class="form-grid schedule-form"><div><label class="label">날짜</label><input id="f_date" class="field" type="date" value="${x.event_date||todayYmd()}"></div><div><label class="label">시간</label><input id="f_time" class="field" type="text" inputmode="numeric" maxlength="5" placeholder="예: 19:30" value="${esc((x.event_time||'18:00').slice(0,5))}"></div><div><label class="label">카테고리</label><select id="f_cat" class="field">${CFG.categories.map(c=>`<option value="${c.value}" ${x.category===c.value?'selected':''}>${c.label}</option>`).join('')}</select></div><div><label class="label">인원</label><input id="f_people" class="field" type="number" min="1" value="${x.people||4}"></div><div class="full"><label class="label">일정명</label><input id="f_title" class="field" value="${esc(x.title||'')}"></div><div><div class="label-row"><label class="label">벙주</label><label class="venue-flex-check wait-allow-check"><input id="f_wait_allowed" type="checkbox" ${x.wait_allowed?'checked':''}> 대기 허용</label></div><input id="f_manager" class="field" value="${esc(x.manager||'')}"></div><div><label class="label">상태</label><select id="f_status" class="field"><option value="예약" ${currentStatus==='예약'?'selected':''}>예약</option><option value="취소" ${currentStatus==='취소'?'selected':''}>취소</option><option value="이동" ${currentStatus==='이동'?'selected':''}>이동</option></select><small id="f_move_hint" class="schedule-move-hint" ${currentStatus==='이동'?'':'hidden'}>벙은 계속 진행됩니다. 메모에 변경 장소를 적어 주세요. 회원 캘린더에는 '장소 이동' 배지가 표시됩니다.</small></div><div class="full"><label class="label">메모</label><textarea id="f_note" class="field" rows="2" placeholder="장소 이동 시 변경 장소를 적어 주세요. 예: 백석공방">${esc(x.note||'')}</textarea></div></div>`,async m=>{
     const row={
       event_date:m.querySelector('#f_date').value,
       event_time:normalizeManualTime(m.querySelector('#f_time').value),
@@ -433,6 +433,13 @@ function scheduleModal(x={}){
   });
   const scheduleModalEl=document.querySelector('#modal .modal');
   if(scheduleModalEl)scheduleModalEl.classList.add('schedule-modal');
+  const statusInput=document.getElementById('f_status');
+  const moveHint=document.getElementById('f_move_hint');
+  if(statusInput&&moveHint){
+    const syncMoveHint=()=>{moveHint.hidden=statusInput.value!=='이동'};
+    statusInput.addEventListener('change',syncMoveHint);
+    syncMoveHint();
+  }
   const timeInput=document.getElementById('f_time');
   if(timeInput){
     timeInput.addEventListener('blur',()=>{
