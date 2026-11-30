@@ -236,7 +236,7 @@ function dashboardWaitRequestsHtml(){
     .sort((a,b)=>String(a.schedule.event_date||'').localeCompare(String(b.schedule.event_date||''))||String(a.schedule.event_time||'').localeCompare(String(b.schedule.event_time||''))||String(a.wait.created_at||'').localeCompare(String(b.wait.created_at||'')));
   const item=({wait,schedule})=>{
     const category=wait.category==='strategy'?'전략':'보겜';
-    const response=wait.response==='ok'?'<span class="dash-wait-state ok">O 가능</span>':wait.response==='no'?'<span class="dash-wait-state no">X 불가</span>':'';
+    const response=wait.response==='ok'?'<span class="dash-wait-state ok">O 대기승인</span>':wait.response==='no'?'<span class="dash-wait-state no">X 대기불가</span>':'';
     return `<div class="dash-wait-item">
       <div class="dash-wait-date"><b>${esc(String(schedule.event_date||'').slice(5).replace('-',' / '))}</b><small>${esc(String(schedule.event_time||'').slice(0,5))}</small></div>
       <div class="dash-wait-event"><strong>${esc(wait.requested_title||'일정명 미입력')}</strong><span>기존: ${esc(schedule.title||'일정')} · 벙주 ${esc(schedule.manager||'-')}</span></div>
@@ -339,12 +339,12 @@ function scheduleWaitManageModal(schedule){
   const closed=isCancelledStatus(schedule.status)||isMovedStatus(schedule.status);
   const list=waits.map(w=>{
     const responseActions=archived||closed
-      ? `<span class="wait-answer ${w.response==='ok'?'ok':'no'}">${w.response==='ok'?'O 승인':w.response==='no'?'X 불가':'-'}</span>`
-      : `${schedule.wait_allowed?`<button type="button" class="wait-answer ok ${w.response==='ok'?'active':''}" data-wait-response="${w.id}" data-response="ok">O 승인</button>`:''}<button type="button" class="wait-answer no ${w.response==='no'?'active':''}" data-wait-response="${w.id}" data-response="no">X 불가</button>`;
+      ? `<span class="wait-answer ${w.response==='ok'?'ok':'no'}">${w.response==='ok'?(archived?'O 대기확정':'O 대기승인'):w.response==='no'?'X 대기불가':'-'}</span>`
+      : `${schedule.wait_allowed?`<button type="button" class="wait-answer ok ${w.response==='ok'?'active':''}" data-wait-response="${w.id}" data-response="ok">O 대기승인</button>`:''}<button type="button" class="wait-answer no ${w.response==='no'?'active':''}" data-wait-response="${w.id}" data-response="no">X 대기불가</button>${schedule.wait_allowed?`<button type="button" class="wait-answer confirm" data-wait-response="${w.id}" data-response="confirm">O 대기확정</button>`:''}`;
     const actions=responseActions+`<button type="button" class="wait-delete" data-wait-delete="${w.id}">삭제</button>`;
     return `<div class="schedule-wait-admin-row" data-admin-wait-row="${w.id}"><div class="schedule-wait-admin-content"><strong class="schedule-wait-request-title">${esc(w.requested_title||'일정명 미입력')}</strong><div class="schedule-wait-admin-main"><span class="schedule-wait-kind">${w.category==='strategy'?'전략':'보겜'}</span><strong>${esc(w.requester_name||'-')}</strong><span>${w.people||'-'}명 · ${esc(String(w.requested_time||'').slice(0,5)||'-')}</span></div></div><div class="schedule-wait-admin-actions">${actions}</div></div>`;
   }).join('');
-  showModal(`${archived?'장소 이동 이력':'대기 관리'} · ${schedule.title}`,`<div class="schedule-wait-admin-head"><b>${fmtDate(schedule.event_date)} · ${esc(String(schedule.event_time||'').slice(0,5))}</b><span>${archived?'장소 이동 완료':schedule.wait_allowed?'새 대기 허용':'새 대기 불가'} · ${waits.length}건</span></div><div class="schedule-wait-admin-list">${list||'<div class="schedule-wait-admin-empty">등록된 대기가 없습니다.</div>'}</div><p class="accounting-note">${archived?'기존 벙과 대기 응답의 이력입니다. 공개 캘린더에는 승인된 새 일정만 표시됩니다.':'O 승인 시 기존 벙은 장소 이동 처리되고 새 벙이 정식 예약됩니다. 나머지 대기는 자동 X 처리됩니다.'}</p>`,async()=>{});
+  showModal(`${archived?'장소 이동 이력':'대기 관리'} · ${schedule.title}`,`<div class="schedule-wait-admin-head"><b>${fmtDate(schedule.event_date)} · ${esc(String(schedule.event_time||'').slice(0,5))}</b><span>${archived?'장소 이동 완료':schedule.wait_allowed?'새 대기 허용':'새 대기 불가'} · ${waits.length}건</span></div><div class="schedule-wait-admin-list">${list||'<div class="schedule-wait-admin-empty">등록된 대기가 없습니다.</div>'}</div><p class="accounting-note">${archived?'기존 벙과 대기 응답의 이력입니다. 공개 캘린더에는 확정된 새 일정만 표시됩니다.':'O 대기승인은 기존 일정과 대기를 유지합니다. O 대기확정 시에만 기존 벙이 장소 이동 처리되고 새 벙이 정식 예약되며, 나머지 대기는 자동 X 처리됩니다.'}</p>`,async()=>{});
   const save=document.getElementById('modalSave');if(save)save.style.display='none';
   const refresh=async()=>{
     const [schedules,waits]=await Promise.all([DOTT_DB.schedules(),DOTT_DB.scheduleWaits()]);
@@ -354,15 +354,16 @@ function scheduleWaitManageModal(schedule){
   document.querySelectorAll('#modal [data-wait-response]').forEach(btn=>btn.onclick=async()=>{
     const w=waits.find(x=>String(x.id)===String(btn.dataset.waitResponse));
     if(!w)return;
-    const approve=btn.dataset.response==='ok';
+    const action=btn.dataset.response;
+    const approve=action==='ok',finalize=action==='confirm';
     let title=w.requested_title||'';
-    if(approve&&!title){
+    if(finalize&&!title){
       const value=prompt('이전 대기 신청에는 희망 일정명이 없습니다. 실제 신청한 벙 이름을 입력해 주세요.');
       if(value===null)return;
       title=value.trim();
       if(!title||title.length>100)return alert('희망 일정명을 1~100자로 입력해 주세요.');
     }
-    if(approve&&!confirm('기존 벙: '+schedule.title+'\\n새 예약: '+title+' · '+String(w.requested_time||'').slice(0,5)+' · '+w.people+'명 · 벙주 '+w.requester_name+'\\n\\n기존 벙을 장소 이동 처리하고 새 일정으로 등록할까요? 다른 대기는 자동 X 처리됩니다.'))return;
+    if(finalize&&!confirm('기존 벙: '+schedule.title+'\\n새 예약: '+title+' · '+String(w.requested_time||'').slice(0,5)+' · '+w.people+'명 · 벙주 '+w.requester_name+'\\n\\n기존 벙을 장소 이동 처리하고 새 일정으로 등록할까요? 다른 대기는 자동 X 처리됩니다.'))return;
     const buttons=[...document.querySelectorAll('#modal [data-wait-response],#modal [data-wait-delete]')];
     buttons.forEach(b=>b.disabled=true);
     let saved=false;
@@ -371,7 +372,11 @@ function scheduleWaitManageModal(schedule){
       saved=true;
       document.querySelector('#modal [data-close]')?.click();
       await refresh();
-      toast(approve?'대기 승인 및 신규 예약을 완료했습니다.':'X 불가 처리했습니다.');
+      if(!finalize){
+        const current=data.schedules.find(x=>String(x.id)===String(schedule.id));
+        if(current)scheduleWaitManageModal(current);
+      }
+      toast(finalize?'대기 확정 및 신규 예약을 완료했습니다.':approve?'대기를 승인했습니다. 기존 일정은 유지됩니다.':'대기 불가 처리했습니다.');
     }catch(e){
       alert(saved?'처리는 저장됐지만 최신 목록을 불러오지 못했습니다. 새로고침해 주세요.':(e.message||e));
       buttons.forEach(b=>b.disabled=false);
@@ -421,7 +426,7 @@ function schedulePanel(p){
     </div>
     <div class="table-wrap schedule-table-wrap"><table class="table schedule-table"><thead><tr><th class="check-col"></th><th>날짜</th><th>시간</th><th>카테고리</th><th>일정명</th><th>인원</th><th>벙주</th><th>상태</th><th>대기</th><th>관리</th></tr></thead><tbody>${rows.map(x=>{
       const cancelled=isCancelledStatus(x.status),moved=isMovedStatus(x.status);
-      return `<tr class="${cancelled?'cancelled-row':moved?'moved-row':''}"><td class="check-col"><input class="schedule-check" type="checkbox" data-schedule-check="${x.id}" ${selectedScheduleIds.has(x.id)?'checked':''}></td><td><span class="schedule-date-desktop">${fmtDate(x.event_date)}</span><span class="schedule-date-mobile">${compactScheduleDate(x.event_date)}</span></td><td>${(x.event_time||'').slice(0,5)}</td><td>${tag(x.category)}</td><td><b>${esc(x.title)}</b>${x.wait_origin_title?'<small class="schedule-wait-origin" title="'+esc(x.wait_origin_title)+'">대기 승인</small>':''}</td><td>${x.people||'-'}명</td><td>${esc(x.manager||'')}</td><td><span class="schedule-status ${cancelled?'cancelled':moved?'moved':''}">${scheduleStatusLabel(x.status)}</span></td><td>${scheduleWaitSummaryHtml(x)}</td><td><div class="actions"><button class="icon-btn" data-edit="${x.id}">✎</button><button class="icon-btn" data-del="${x.id}">♲</button></div></td></tr>`
+      return `<tr class="${cancelled?'cancelled-row':moved?'moved-row':''}"><td class="check-col"><input class="schedule-check" type="checkbox" data-schedule-check="${x.id}" ${selectedScheduleIds.has(x.id)?'checked':''}></td><td><span class="schedule-date-desktop">${fmtDate(x.event_date)}</span><span class="schedule-date-mobile">${compactScheduleDate(x.event_date)}</span></td><td>${(x.event_time||'').slice(0,5)}</td><td>${tag(x.category)}</td><td><b>${esc(x.title)}</b>${x.wait_origin_title?'<small class="schedule-wait-origin" title="'+esc(x.wait_origin_title)+'">대기 확정</small>':''}</td><td>${x.people||'-'}명</td><td>${esc(x.manager||'')}</td><td><span class="schedule-status ${cancelled?'cancelled':moved?'moved':''}">${scheduleStatusLabel(x.status)}</span></td><td>${scheduleWaitSummaryHtml(x)}</td><td><div class="actions"><button class="icon-btn" data-edit="${x.id}">✎</button><button class="icon-btn" data-del="${x.id}">♲</button></div></td></tr>`
     }).join('')||'<tr><td colspan="10">해당 일정이 없습니다.</td></tr>'}</tbody></table></div>`;
 
   document.getElementById('add').onclick=()=>scheduleModal();
