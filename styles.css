@@ -2009,3 +2009,8 @@ body.recommend-open{overflow:hidden}
 .schedule-wait-request-title{font-size:13px;overflow-wrap:anywhere}
 .schedule-wait-origin{display:block;font-size:10px;color:#405bb5;font-weight:600}
 @media(max-width:700px){.schedule-wait-origin{font-size:7px}.schedule-wait-admin-content{width:100%}}
+
+/* Dashboard wait-request actions: keep the existing column layout */
+.dash-wait-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap}
+.dash-wait-actions .wait-delete{white-space:nowrap}
+@media(max-width:700px){.dash-wait-actions{grid-column:3;grid-row:2;flex-direction:column;align-items:flex-end;gap:4px}.dash-wait-actions .wait-delete{flex:0 0 auto}}
