@@ -2014,3 +2014,10 @@ body.recommend-open{overflow:hidden}
 .dash-wait-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap}
 .dash-wait-actions .wait-delete{white-space:nowrap}
 @media(max-width:700px){.dash-wait-actions{grid-column:3;grid-row:2;flex-direction:column;align-items:flex-end;gap:4px}.dash-wait-actions .wait-delete{flex:0 0 auto}}
+
+/* Separate tentative approval from final reservation confirmation. */
+.schedule-wait-admin-actions{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+.schedule-wait-admin-actions .wait-answer,.schedule-wait-admin-actions .wait-delete{white-space:nowrap}
+.wait-answer.confirm{background:#4168b1;border-color:#4168b1;color:#fff}
+.wait-answer.confirm:hover{background:#345795;border-color:#345795}
+@media(max-width:700px){.schedule-wait-admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.schedule-wait-admin-actions .wait-answer,.schedule-wait-admin-actions .wait-delete{min-width:0;padding:8px 4px}}
