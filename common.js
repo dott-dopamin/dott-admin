@@ -84,7 +84,8 @@ function catInfo(v){return CFG.categories.find(c=>c.value===v)||CFG.categories.a
 function hexWithAlpha(hex,alpha='55'){return /^#[0-9a-fA-F]{6}$/.test(hex)?`${hex}${alpha}`:hex}
 function tag(v){const c=catInfo(v);return `<span class="cat-tag" style="background:${hexWithAlpha(c.color,'45')};color:#1f1f1f">${esc(c.label)}</span>`}
 function isCancelledStatus(v){return v==='취소'||v==='cancelled'||v==='canceled'}
-function scheduleStatusLabel(v){return isCancelledStatus(v)?'취소':'예약'}
+function isMovedStatus(v){return v==='이동'||v==='moved'}
+function scheduleStatusLabel(v){return isCancelledStatus(v)?'취소':isMovedStatus(v)?'이동':'예약'}
 function nav(active='calendar'){
   if(active==='admin'){
     return `<header class="topbar admin-topbar"><a class="brand" href="index.html"><span class="brand-mark">D</span><span><strong>DOTT ADMIN</strong><small>도파민 운영진 관리실</small></span></a><span class="admin-top-hint">INTERNAL MANAGEMENT</span><a class="admin-link" href="${esc(CFG.publicSiteUrl)}" target="_blank" rel="noopener noreferrer">↗ 회원 사이트</a></header>`;
