@@ -643,3 +643,22 @@ html:has(body.dott-admin){background:#f2f5fa}
   .dott-admin .settings-rich-field .rich-tool{font-size:10.5px;padding:6px 8px}
   .dott-admin .settings-rich-field .rich-help{flex-basis:100%;font-size:10px;margin:0}
 }
+
+
+/* DOTT ADMIN · moved schedule status, not cancelled (2026-11-30) */
+.dott-admin .schedule-table .schedule-status.moved,
+.dott-admin .schedule-status.moved{
+  background:#eaf0ff;
+  color:#435f9e;
+  border:1px solid #d1ddf6;
+  font-weight:800;
+}
+.dott-admin .schedule-table tr.moved-row td:not(:last-child){color:inherit}
+.dott-admin .schedule-move-hint{
+  display:block;
+  margin:7px 0 0;
+  color:#526d97;
+  line-height:1.55;
+  font-size:11px;
+}
+.dott-admin .schedule-move-hint[hidden]{display:none!important}
