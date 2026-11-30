@@ -123,6 +123,10 @@ async function restWrite(method,table,{id=null,row=null,ids=null,query='',prefer
 window.DOTT_DB={
   async schedules(){return restSelect('schedules','select=*&order=event_date.asc,event_time.asc','일정')},
   async scheduleWaits(){return restSelect('schedule_waits','select=*&order=created_at.asc','대기 요청',true)},
+  async respondScheduleWait(id,response,legacyTitle=null){
+    const res=await fetchWithTimeout(`${API_BASE}/rest/v1/rpc/dott_respond_schedule_wait`,{method:'POST',headers:await headersFor({auth:true,json:true}),body:JSON.stringify({p_wait_id:id,p_response:response,p_legacy_title:legacyTitle})},12000);
+    return parseResponse(res);
+  },
   async notices(){return restSelect('notices','select=*&order=created_at.asc','공지')},
   async attendance(){
     try{const rows=await restSelect('attendance_members','select=*&order=name.asc','출석',true);window.DOTT_ATTENDANCE_ERROR=null;return rows}
