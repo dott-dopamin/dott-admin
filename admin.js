@@ -232,14 +232,14 @@ function dashboardWaitRequestsHtml(){
   const scheduleById=new Map((data.schedules||[]).map(x=>[String(x.id),x]));
   const rows=(data.waits||[])
     .map(wait=>({wait,schedule:scheduleById.get(String(wait.schedule_id))}))
-    .filter(x=>x.schedule&&String(x.schedule.event_date||'')>=today&&!isCancelledStatus(x.schedule.status))
+    .filter(x=>x.schedule&&!x.schedule.wait_replaced&&String(x.schedule.event_date||'')>=today&&!isCancelledStatus(x.schedule.status))
     .sort((a,b)=>String(a.schedule.event_date||'').localeCompare(String(b.schedule.event_date||''))||String(a.schedule.event_time||'').localeCompare(String(b.schedule.event_time||''))||String(a.wait.created_at||'').localeCompare(String(b.wait.created_at||'')));
   const item=({wait,schedule})=>{
     const category=wait.category==='strategy'?'전략':'보겜';
     const response=wait.response==='ok'?'<span class="dash-wait-state ok">O 가능</span>':wait.response==='no'?'<span class="dash-wait-state no">X 불가</span>':'';
     return `<div class="dash-wait-item">
       <div class="dash-wait-date"><b>${esc(String(schedule.event_date||'').slice(5).replace('-',' / '))}</b><small>${esc(String(schedule.event_time||'').slice(0,5))}</small></div>
-      <div class="dash-wait-event"><strong>${esc(schedule.title||'일정')}</strong><span>벙주 ${esc(schedule.manager||'-')}</span></div>
+      <div class="dash-wait-event"><strong>${esc(wait.requested_title||'일정명 미입력')}</strong><span>기존: ${esc(schedule.title||'일정')} · 벙주 ${esc(schedule.manager||'-')}</span></div>
       <span class="dash-wait-category ${wait.category==='strategy'?'strategy':'board'}">${category}</span>
       <div class="dash-wait-request"><b>${esc(wait.requester_name||'-')}</b><span>${esc(String(wait.requested_time||'').slice(0,5)||'-')} · ${wait.people||'-'}명</span></div>
       ${response}
@@ -253,7 +253,7 @@ function dashboardWaitRequestsHtml(){
 
 function dashboardPanel(p){
   const today=todayYmd();
-  const upcoming=[...(data.schedules||[])].filter(x=>String(x.event_date||'')>=today&&!isCancelledStatus(x.status)).sort((a,b)=>String(a.event_date||'').localeCompare(String(b.event_date||''))||String(a.event_time||'').localeCompare(String(b.event_time||'')));
+  const upcoming=[...(data.schedules||[])].filter(x=>!x.wait_replaced&&String(x.event_date||'')>=today&&!isCancelledStatus(x.status)).sort((a,b)=>String(a.event_date||'').localeCompare(String(b.event_date||''))||String(a.event_time||'').localeCompare(String(b.event_time||'')));
   const members=(data.attendance||[]).filter(x=>x.member_status!=='left');
   const monthKey=today.slice(0,7);
   const feeRows=(data.fees||[]).filter(x=>String(x.fee_month||'').slice(0,7)===monthKey);
@@ -307,6 +307,7 @@ function scheduleWaitsForAdmin(scheduleId){
 }
 function scheduleWaitSummaryHtml(schedule){
   const waits=scheduleWaitsForAdmin(schedule.id);
+  if(schedule.wait_replaced)return waits.length?`<button class="schedule-wait-manage" type="button" data-wait-manage="${schedule.id}">이동 이력</button>`:'이동 이력';
   if(!schedule.wait_allowed&&!waits.length)return '-';
   if(!waits.length)return '<span class="schedule-wait-enabled">대기 허용</span>';
   const ok=waits.filter(w=>w.response==='ok').length,no=waits.filter(w=>w.response==='no').length;
@@ -315,23 +316,55 @@ function scheduleWaitSummaryHtml(schedule){
 }
 function scheduleWaitManageModal(schedule){
   const waits=scheduleWaitsForAdmin(schedule.id);
-  showModal(`대기 관리 · ${schedule.title}`,`<div class="schedule-wait-admin-head"><b>${fmtDate(schedule.event_date)} · ${esc(String(schedule.event_time||'').slice(0,5))}</b><span>${schedule.wait_allowed?'새 대기 허용':'새 대기 불가'} · ${waits.length}건</span></div><div class="schedule-wait-admin-list">${waits.length?waits.map(w=>`<div class="schedule-wait-admin-row" data-admin-wait-row="${w.id}"><div class="schedule-wait-admin-main"><span class="schedule-wait-kind">${w.category==='strategy'?'전략':'보겜'}</span><strong>${esc(w.requester_name||'-')}</strong><span>${w.people||'-'}명 · ${esc(String(w.requested_time||'').slice(0,5)||'-')}</span></div><div class="schedule-wait-admin-actions"><button type="button" class="wait-answer ok ${w.response==='ok'?'active':''}" data-wait-response="${w.id}" data-response="ok">O 가능</button><button type="button" class="wait-answer no ${w.response==='no'?'active':''}" data-wait-response="${w.id}" data-response="no">X 불가</button><button type="button" class="wait-delete" data-wait-delete="${w.id}">삭제</button></div></div>`).join(''):'<div class="schedule-wait-admin-empty">등록된 대기가 없습니다.</div>'}</div><p class="accounting-note">※ 공개 캘린더에는 O 가능 / X 불가만 표시됩니다. 응답 전 대기는 상태 문구 없이 대기 내용만 노출됩니다.</p>`,async()=>{});
+  const archived=!!schedule.wait_replaced;
+  const closed=isCancelledStatus(schedule.status)||isMovedStatus(schedule.status);
+  const list=waits.map(w=>{
+    const actions=archived||closed
+      ? `<span class="wait-answer ${w.response==='ok'?'ok':'no'}">${w.response==='ok'?'O 승인':w.response==='no'?'X 불가':'-'}</span>`
+      : `${schedule.wait_allowed?`<button type="button" class="wait-answer ok ${w.response==='ok'?'active':''}" data-wait-response="${w.id}" data-response="ok">O 승인</button>`:''}<button type="button" class="wait-answer no ${w.response==='no'?'active':''}" data-wait-response="${w.id}" data-response="no">X 불가</button><button type="button" class="wait-delete" data-wait-delete="${w.id}">삭제</button>`;
+    return `<div class="schedule-wait-admin-row" data-admin-wait-row="${w.id}"><div class="schedule-wait-admin-content"><strong class="schedule-wait-request-title">${esc(w.requested_title||'일정명 미입력')}</strong><div class="schedule-wait-admin-main"><span class="schedule-wait-kind">${w.category==='strategy'?'전략':'보겜'}</span><strong>${esc(w.requester_name||'-')}</strong><span>${w.people||'-'}명 · ${esc(String(w.requested_time||'').slice(0,5)||'-')}</span></div></div><div class="schedule-wait-admin-actions">${actions}</div></div>`;
+  }).join('');
+  showModal(`${archived?'장소 이동 이력':'대기 관리'} · ${schedule.title}`,`<div class="schedule-wait-admin-head"><b>${fmtDate(schedule.event_date)} · ${esc(String(schedule.event_time||'').slice(0,5))}</b><span>${archived?'장소 이동 완료':schedule.wait_allowed?'새 대기 허용':'새 대기 불가'} · ${waits.length}건</span></div><div class="schedule-wait-admin-list">${list||'<div class="schedule-wait-admin-empty">등록된 대기가 없습니다.</div>'}</div><p class="accounting-note">${archived?'기존 벙과 대기 응답의 이력입니다. 공개 캘린더에는 승인된 새 일정만 표시됩니다.':'O 승인 시 기존 벙은 장소 이동 처리되고 새 벙이 정식 예약됩니다. 나머지 대기는 자동 X 처리됩니다.'}</p>`,async()=>{});
   const save=document.getElementById('modalSave');if(save)save.style.display='none';
+  const refresh=async()=>{
+    const [schedules,waits]=await Promise.all([DOTT_DB.schedules(),DOTT_DB.scheduleWaits()]);
+    data.schedules=schedules;data.waits=waits;
+    renderAdmin();
+  };
   document.querySelectorAll('#modal [data-wait-response]').forEach(btn=>btn.onclick=async()=>{
-    btn.disabled=true;
+    const w=waits.find(x=>String(x.id)===String(btn.dataset.waitResponse));
+    if(!w)return;
+    const approve=btn.dataset.response==='ok';
+    let title=w.requested_title||'';
+    if(approve&&!title){
+      const value=prompt('이전 대기 신청에는 희망 일정명이 없습니다. 실제 신청한 벙 이름을 입력해 주세요.');
+      if(value===null)return;
+      title=value.trim();
+      if(!title||title.length>100)return alert('희망 일정명을 1~100자로 입력해 주세요.');
+    }
+    if(approve&&!confirm('기존 벙: '+schedule.title+'\\n새 예약: '+title+' · '+String(w.requested_time||'').slice(0,5)+' · '+w.people+'명 · 벙주 '+w.requester_name+'\\n\\n기존 벙을 장소 이동 처리하고 새 일정으로 등록할까요? 다른 대기는 자동 X 처리됩니다.'))return;
+    const buttons=[...document.querySelectorAll('#modal [data-wait-response],#modal [data-wait-delete]')];
+    buttons.forEach(b=>b.disabled=true);
+    let saved=false;
     try{
-      await DOTT_DB.update('schedule_waits',btn.dataset.waitResponse,{response:btn.dataset.response,responded_at:new Date().toISOString(),updated_at:new Date().toISOString()});
-      data.waits=await DOTT_DB.scheduleWaits();
-      scheduleWaitManageModal(data.schedules.find(x=>String(x.id)===String(schedule.id))||schedule);
-    }catch(e){alert(e.message||e);btn.disabled=false}
+      await DOTT_DB.respondScheduleWait(w.id,btn.dataset.response,title||null);
+      saved=true;
+      document.querySelector('#modal [data-close]')?.click();
+      await refresh();
+      toast(approve?'대기 승인 및 신규 예약을 완료했습니다.':'X 불가 처리했습니다.');
+    }catch(e){
+      alert(saved?'처리는 저장됐지만 최신 목록을 불러오지 못했습니다. 새로고침해 주세요.':(e.message||e));
+      buttons.forEach(b=>b.disabled=false);
+    }
   });
   document.querySelectorAll('#modal [data-wait-delete]').forEach(btn=>btn.onclick=async()=>{
     if(!confirm('이 대기 요청을 삭제할까요?'))return;
     btn.disabled=true;
     try{
       await DOTT_DB.remove('schedule_waits',btn.dataset.waitDelete);
-      data.waits=await DOTT_DB.scheduleWaits();
-      scheduleWaitManageModal(data.schedules.find(x=>String(x.id)===String(schedule.id))||schedule);
+      document.querySelector('#modal [data-close]')?.click();
+      await refresh();
+      const current=data.schedules.find(x=>String(x.id)===String(schedule.id));if(current)scheduleWaitManageModal(current);
     }catch(e){alert(e.message||e);btn.disabled=false}
   });
 }
@@ -364,7 +397,7 @@ function schedulePanel(p){
     </div>
     <div class="table-wrap schedule-table-wrap"><table class="table schedule-table"><thead><tr><th class="check-col"></th><th>날짜</th><th>시간</th><th>카테고리</th><th>일정명</th><th>인원</th><th>벙주</th><th>상태</th><th>대기</th><th>관리</th></tr></thead><tbody>${rows.map(x=>{
       const cancelled=isCancelledStatus(x.status),moved=isMovedStatus(x.status);
-      return `<tr class="${cancelled?'cancelled-row':moved?'moved-row':''}"><td class="check-col"><input class="schedule-check" type="checkbox" data-schedule-check="${x.id}" ${selectedScheduleIds.has(x.id)?'checked':''}></td><td><span class="schedule-date-desktop">${fmtDate(x.event_date)}</span><span class="schedule-date-mobile">${compactScheduleDate(x.event_date)}</span></td><td>${(x.event_time||'').slice(0,5)}</td><td>${tag(x.category)}</td><td><b>${esc(x.title)}</b></td><td>${x.people||'-'}명</td><td>${esc(x.manager||'')}</td><td><span class="schedule-status ${cancelled?'cancelled':moved?'moved':''}">${scheduleStatusLabel(x.status)}</span></td><td>${scheduleWaitSummaryHtml(x)}</td><td><div class="actions"><button class="icon-btn" data-edit="${x.id}">✎</button><button class="icon-btn" data-del="${x.id}">♲</button></div></td></tr>`
+      return `<tr class="${cancelled?'cancelled-row':moved?'moved-row':''}"><td class="check-col"><input class="schedule-check" type="checkbox" data-schedule-check="${x.id}" ${selectedScheduleIds.has(x.id)?'checked':''}></td><td><span class="schedule-date-desktop">${fmtDate(x.event_date)}</span><span class="schedule-date-mobile">${compactScheduleDate(x.event_date)}</span></td><td>${(x.event_time||'').slice(0,5)}</td><td>${tag(x.category)}</td><td><b>${esc(x.title)}</b>${x.wait_origin_title?'<small class="schedule-wait-origin" title="'+esc(x.wait_origin_title)+'">대기 승인</small>':''}</td><td>${x.people||'-'}명</td><td>${esc(x.manager||'')}</td><td><span class="schedule-status ${cancelled?'cancelled':moved?'moved':''}">${scheduleStatusLabel(x.status)}</span></td><td>${scheduleWaitSummaryHtml(x)}</td><td><div class="actions"><button class="icon-btn" data-edit="${x.id}">✎</button><button class="icon-btn" data-del="${x.id}">♲</button></div></td></tr>`
     }).join('')||'<tr><td colspan="10">해당 일정이 없습니다.</td></tr>'}</tbody></table></div>`;
 
   document.getElementById('add').onclick=()=>scheduleModal();
@@ -412,6 +445,7 @@ function normalizeManualTime(v=''){
 }
 
 function scheduleModal(x={}){
+  if(x.wait_replaced){scheduleWaitManageModal(x);return;}
   const currentStatus=isCancelledStatus(x.status)?'취소':isMovedStatus(x.status)?'이동':'예약';
   showModal(x.id?'일정 수정':'일정 추가',`<div class="form-grid schedule-form"><div><label class="label">날짜</label><input id="f_date" class="field" type="date" value="${x.event_date||todayYmd()}"></div><div><label class="label">시간</label><input id="f_time" class="field" type="text" inputmode="numeric" maxlength="5" placeholder="예: 19:30" value="${esc((x.event_time||'18:00').slice(0,5))}"></div><div><label class="label">카테고리</label><select id="f_cat" class="field">${CFG.categories.map(c=>`<option value="${c.value}" ${x.category===c.value?'selected':''}>${c.label}</option>`).join('')}</select></div><div><label class="label">인원</label><input id="f_people" class="field" type="number" min="1" value="${x.people||4}"></div><div class="full"><label class="label">일정명</label><input id="f_title" class="field" value="${esc(x.title||'')}"></div><div><div class="label-row"><label class="label">벙주</label><label class="venue-flex-check wait-allow-check"><input id="f_wait_allowed" type="checkbox" ${x.wait_allowed?'checked':''}> 대기 허용</label></div><input id="f_manager" class="field" value="${esc(x.manager||'')}"></div><div><label class="label">상태</label><select id="f_status" class="field"><option value="예약" ${currentStatus==='예약'?'selected':''}>예약</option><option value="취소" ${currentStatus==='취소'?'selected':''}>취소</option><option value="이동" ${currentStatus==='이동'?'selected':''}>이동</option></select><small id="f_move_hint" class="schedule-move-hint" ${currentStatus==='이동'?'':'hidden'}>벙은 계속 진행됩니다. 메모에 변경 장소를 적어 주세요. 회원 캘린더에는 '장소 이동' 배지가 표시됩니다.</small></div><div class="full"><label class="label">메모</label><textarea id="f_note" class="field" rows="2" placeholder="장소 이동 시 변경 장소를 적어 주세요. 예: 백석공방">${esc(x.note||'')}</textarea></div></div>`,async m=>{
     const row={
