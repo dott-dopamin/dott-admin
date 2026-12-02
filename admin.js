@@ -1273,6 +1273,7 @@ function settingsPanel(p){
   const s={
     hero_badge:'◎ 전체 공개 일정',
     hero_title:'우리의 모든 일정을\n한눈에 확인하세요',
+    hero_subtitle:'',
     hero_description:'월별 캘린더에서 예약 일정을 확인하고, 보드게임·머더미스터리·추리게임 보유 목록도 함께 살펴볼 수 있습니다.',
     boardgame_description:'도트에 있는 보드게임을 검색하고 인원·난이도·장르별로 골라보세요.',
     murder_description:'보유 중인 머더미스터리 시나리오를 한눈에 확인하세요.',
@@ -1318,10 +1319,11 @@ function settingsPanel(p){
         <div class="settings-section-body"><div class="settings-fields">
           ${heroEditorField('heroBadge','작은 안내 문구',s.hero_badge,'예: 전체 공개 일정','',true)}
           ${heroEditorField('heroTitle','메인 제목',s.hero_title,'예약 페이지의 큰 제목','줄을 바꾸고 싶은 위치에서 Enter를 누르면 됩니다.')}
+          ${heroEditorField('heroSubtitle','서브 문구',s.hero_subtitle,'메인 제목 아래 표시할 짧은 문구','비워두면 문구는 표시되지 않습니다.')}
           ${heroEditorField('heroDescription','소개 문구',s.hero_description,'회원에게 보여줄 안내 문구')}
           <div class="settings-action-row"><span class="settings-save-hint">Owner와 Admin 모두 수정할 수 있습니다.</span><button class="btn primary" id="saveHero" type="button">문구 저장하기</button></div>
           <div class="error" id="settingsErr" role="alert"></div>
-        </div><div class="settings-preview-col"><div class="settings-preview-head">실시간 미리보기 <span>회원 사이트 · 상단 문구</span></div><div class="settings-preview"><span class="settings-preview-badge" id="heroPreviewBadge"></span><h3 id="heroPreviewTitle"></h3><p id="heroPreviewDescription"></p></div><p class="settings-help">미리보기는 입력 중인 문구를 보여줍니다. 실제 디자인과 차이가 있을 수 있습니다.</p></div></div>
+        </div><div class="settings-preview-col"><div class="settings-preview-head">실시간 미리보기 <span>회원 사이트 · 상단 문구</span></div><div class="settings-preview"><span class="settings-preview-badge" id="heroPreviewBadge"></span><h3 id="heroPreviewTitle"></h3><p id="heroPreviewSubtitle"></p><p id="heroPreviewDescription"></p></div><p class="settings-help">미리보기는 입력 중인 문구를 보여줍니다. 실제 디자인과 차이가 있을 수 있습니다.</p></div></div>
       </section>
       <section id="setting-backup" class="settings-section">
         <div class="settings-section-head"><div><span class="settings-kicker">03 / DATA MANAGEMENT</span><h2>데이터 백업 · 복원</h2><p>운영 데이터는 정기적으로 보관하되, 위험한 일괄 복원은 별도 절차로 관리합니다.</p></div><span class="settings-section-mark">안전 관리</span></div>
@@ -1336,19 +1338,19 @@ function settingsPanel(p){
     </div>
   </div>`;
   const updateSettingsPreview=()=>{
-    const previews=[['heroBadge','heroPreviewBadge','안내 문구'],['heroTitle','heroPreviewTitle','메인 제목'],['heroDescription','heroPreviewDescription','소개 문구']];
+    const previews=[['heroBadge','heroPreviewBadge','안내 문구'],['heroTitle','heroPreviewTitle','메인 제목'],['heroSubtitle','heroPreviewSubtitle',''],['heroDescription','heroPreviewDescription','소개 문구']];
     previews.forEach(([sourceId,targetId,fallback])=>{
       const editor=document.getElementById(sourceId);
       const value=heroEditorValue(sourceId);
       document.getElementById(targetId).innerHTML=value?heroPublicHtml(value):esc(fallback);
     });
   };
-  ['heroBadge','heroTitle','heroDescription'].forEach(id=>wireHeroRichEditor(id,updateSettingsPreview));
+  ['heroBadge','heroTitle','heroSubtitle','heroDescription'].forEach(id=>wireHeroRichEditor(id,updateSettingsPreview));
   updateSettingsPreview();
   document.getElementById('saveHero').onclick=async()=>{
     const btn=document.getElementById('saveHero'),err=document.getElementById('settingsErr');btn.disabled=true;err.textContent='';
     try{
-      const row={hero_badge:heroEditorValue('heroBadge'),hero_title:heroEditorValue('heroTitle'),hero_description:heroEditorValue('heroDescription')};
+      const row={hero_badge:heroEditorValue('heroBadge'),hero_title:heroEditorValue('heroTitle'),hero_subtitle:heroEditorValue('heroSubtitle'),hero_description:heroEditorValue('heroDescription')};
       if(!document.getElementById('heroTitle').textContent.trim())throw new Error('큰 제목을 입력해 주세요.');
       data.settings=await DOTT_DB.saveSettings(row);toast('메인 화면 문구를 저장했습니다.');
     }catch(e){err.textContent=e.message||String(e)}
