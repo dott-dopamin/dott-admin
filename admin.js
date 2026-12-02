@@ -931,7 +931,7 @@ function manualRentalModal(){
       <small class="manual-rental-count" id="manualRentalCount">등록된 게임 목록을 불러오는 중...</small>
     </div>
     <div><label class="label" for="manualRentalBorrower">대여자</label><input class="field" id="manualRentalBorrower" type="text" placeholder="예: 김민수" autocomplete="off" maxlength="80" required></div>
-    <div><label class="label" for="manualRentalDate">대여일</label><input class="field" id="manualRentalDate" type="date" value="${todayYmd()}" required></div>
+    <div><label class="label" for="manualRentalDate">대여일</label><input class="field" id="manualRentalDate" type="date" value="${todayYmd()}" max="${todayYmd()}" required></div>
     <div class="full manual-rental-explain">선택한 게임은 자동으로 <b>대여중</b> 상태가 되고, 기존 QR 대여와 동일한 관리대장에 기록돼요. 이미 대여중이거나 분실 상태인 게임은 다시 등록할 수 없어요.</div>
   </div>`,async m=>{
     const itemId=m.querySelector('#manualRentalGame')?.value||'';
@@ -943,6 +943,7 @@ function manualRentalModal(){
     if(!borrower||!rentedAt)throw new Error('대여자와 대여일을 입력해 주세요.');
     const created=await DOTT_DB.createManualRental({catalog_item_id:itemId,borrower,rented_at:rentedAt});
     // A completed write is a success even if the subsequent screen refresh is unavailable.
+    let refreshFailed=false;
     try{
       const [freshLoans,freshGames]=await Promise.all([DOTT_DB.rentalLoans(),DOTT_DB.catalog()]);
       data.rentals=freshLoans;
@@ -950,15 +951,15 @@ function manualRentalModal(){
       data.murder=freshGames.filter(x=>x.kind==='murder');
       data.deduction=freshGames.filter(x=>x.kind==='deduction');
     }catch(error){
+      refreshFailed=true;
       console.warn('대여 저장 완료 후 목록 동기화 실패',error);
       if(!data.rentals.some(x=>String(x.id)===String(created.id)))data.rentals.unshift(created);
       const local=[...data.boardgame,...data.murder,...data.deduction].find(x=>String(x.id)===itemId);
       if(local){local.status='대여중';local.current_borrower=borrower;local.current_rented_at=rentedAt;}
-      toast('대여 등록은 완료했어요. 전체 최신 내역은 새로고침으로 확인해 주세요.');
     }
     const panel=document.getElementById('panel');
     if(panel&&tab==='rentals')rentalPanel(panel);
-    toast('수동 대여 등록 완료 · 대여대장과 게임 상태에 반영했어요.');
+    toast(refreshFailed?'대여 등록 완료 · 명단 동기화 오류로 다른 내역은 새로고침해 확인해 주세요.':'수동 대여 등록 완료 · 대여대장과 게임 상태에 반영했어요.');
   });
   const query=document.getElementById('manualRentalSearch');
   const type=document.getElementById('manualRentalKind');
