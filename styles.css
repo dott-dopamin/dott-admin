@@ -2026,3 +2026,6 @@ body.recommend-open{overflow:hidden}
 .dash-wait-actions .wait-answer,.dash-wait-actions .wait-delete{white-space:nowrap;flex:0 0 auto}
 @media(max-width:1050px){.dash-wait-item{grid-template-columns:74px minmax(0,1.4fr) 58px minmax(0,1fr)}.dash-wait-actions{grid-column:2/-1;grid-row:2;justify-content:flex-end}}
 @media(max-width:700px){.dash-wait-item{grid-template-columns:54px minmax(0,1fr) auto}.dash-wait-actions{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:stretch}.dash-wait-actions .wait-answer,.dash-wait-actions .wait-delete{min-width:0;padding:8px 4px}}
+
+/* Match the existing murder-mystery category color for wait requests. */
+.dash-wait-category.murder{background:#fae4d8;color:#9b4b20}
