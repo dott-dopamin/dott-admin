@@ -1315,15 +1315,15 @@ function settingsPanel(p){
         </div>
       </section>
       <section id="setting-content" class="settings-section">
-        <div class="settings-section-head"><div><span class="settings-kicker">02 / SITE CONTENT</span><h2>홈페이지 문구</h2><p>회원용 도트 홈페이지의 예약 캘린더 상단에 표시되는 문구를 편집합니다.</p></div><span class="settings-section-mark">운영진 공통</span></div>
+        <div class="settings-section-head"><div><span class="settings-kicker">02 / SITE CONTENT</span><h2>홈페이지 문구</h2><p>회원용 도트 예약 메인 화면의 상단·메인·하단 서브 문구와 도트 이용안내를 편집합니다.</p></div><span class="settings-section-mark">운영진 공통</span></div>
         <div class="settings-section-body"><div class="settings-fields">
-          ${heroEditorField('heroBadge','작은 안내 문구',s.hero_badge,'예: 전체 공개 일정','',true)}
-          ${heroEditorField('heroTitle','메인 제목',s.hero_title,'예약 페이지의 큰 제목','줄을 바꾸고 싶은 위치에서 Enter를 누르면 됩니다.')}
-          ${heroEditorField('heroSubtitle','서브 문구',s.hero_subtitle,'메인 제목 아래 표시할 짧은 문구','비워두면 문구는 표시되지 않습니다.')}
-          ${heroEditorField('heroDescription','소개 문구',s.hero_description,'회원에게 보여줄 안내 문구')}
+          ${heroEditorField('heroBadge','상단서브문구',s.hero_badge,'예: 전체 공개 일정','',true)}
+          ${heroEditorField('heroTitle','메인문구',s.hero_title,'예약 페이지의 큰 제목','줄을 바꾸고 싶은 위치에서 Enter를 누르면 됩니다.')}
+          ${heroEditorField('heroSubtitle','하단서브문구',s.hero_subtitle,'메인문구 바로 아래에 표시할 문구','메인 화면에서 캘린더 위에 표시됩니다. 비워두면 문구는 표시되지 않습니다.')}
+          ${heroEditorField('heroDescription','도트 이용안내',s.hero_description,'도트 이용안내에 표시할 문구','PC 메인 화면 오른쪽 도트 이용안내 카드에 표시됩니다.')}
           <div class="settings-action-row"><span class="settings-save-hint">Owner와 Admin 모두 수정할 수 있습니다.</span><button class="btn primary" id="saveHero" type="button">문구 저장하기</button></div>
           <div class="error" id="settingsErr" role="alert"></div>
-        </div><div class="settings-preview-col"><div class="settings-preview-head">실시간 미리보기 <span>회원 사이트 · 상단 문구</span></div><div class="settings-preview"><span class="settings-preview-badge" id="heroPreviewBadge"></span><h3 id="heroPreviewTitle"></h3><p id="heroPreviewSubtitle"></p><p id="heroPreviewDescription"></p></div><p class="settings-help">미리보기는 입력 중인 문구를 보여줍니다. 실제 디자인과 차이가 있을 수 있습니다.</p></div></div>
+        </div><div class="settings-preview-col"><div class="settings-preview-head">실시간 미리보기 <span>회원 사이트 · 예약 메인 화면</span></div><div class="settings-preview settings-home-preview"><div class="settings-home-heading"><span class="settings-preview-badge" id="heroPreviewBadge"></span><h3 id="heroPreviewTitle"></h3><p id="heroPreviewSubtitle"></p></div><div class="settings-home-columns"><div class="settings-home-calendar" aria-label="캘린더 위치 예시"><div class="settings-home-calendar-head">예약 캘린더</div><div class="settings-home-calendar-grid" aria-hidden="true">${['일','월','화','수','목','금','토'].map(d=>`<b>${d}</b>`).join('')}${Array.from({length:35},()=>'<i></i>').join('')}</div></div><div class="settings-home-sidebar"><div class="settings-home-today">● 오늘 일정</div><div class="settings-home-guide"><b>도트 이용안내</b><p id="heroPreviewDescription"></p></div><div class="settings-home-notices">공지사항</div></div></div></div><p class="settings-help">입력 중인 문구와 PC 메인 화면의 배치 예시입니다. 실제 일정과 공지는 표시하지 않습니다.</p></div></div>
       </section>
       <section id="setting-backup" class="settings-section">
         <div class="settings-section-head"><div><span class="settings-kicker">03 / DATA MANAGEMENT</span><h2>데이터 백업 · 복원</h2><p>운영 데이터는 정기적으로 보관하되, 위험한 일괄 복원은 별도 절차로 관리합니다.</p></div><span class="settings-section-mark">안전 관리</span></div>
@@ -1338,7 +1338,7 @@ function settingsPanel(p){
     </div>
   </div>`;
   const updateSettingsPreview=()=>{
-    const previews=[['heroBadge','heroPreviewBadge','안내 문구'],['heroTitle','heroPreviewTitle','메인 제목'],['heroSubtitle','heroPreviewSubtitle',''],['heroDescription','heroPreviewDescription','소개 문구']];
+    const previews=[['heroBadge','heroPreviewBadge','상단서브문구'],['heroTitle','heroPreviewTitle','메인문구'],['heroSubtitle','heroPreviewSubtitle',''],['heroDescription','heroPreviewDescription','도트 이용안내']];
     previews.forEach(([sourceId,targetId,fallback])=>{
       const editor=document.getElementById(sourceId);
       const value=heroEditorValue(sourceId);
