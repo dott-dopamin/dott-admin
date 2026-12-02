@@ -662,3 +662,84 @@ html:has(body.dott-admin){background:#f2f5fa}
   font-size:11px;
 }
 .dott-admin .schedule-move-hint[hidden]{display:none!important}
+
+
+/* DOTT ADMIN · manual rental entry in the rental guide (2026-12-02) */
+.dott-admin .rental-guide .rental-guide-head{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:10px;
+}
+.dott-admin .rental-guide .rental-guide-head>b{
+  font-size:14px;color:#2c4563;font-weight:800;
+}
+.dott-admin .rental-guide .rental-manual-add{
+  flex:0 0 auto;
+  white-space:nowrap;
+  padding:9px 14px;
+  font-size:12px;
+  font-weight:800;
+  border-radius:9px;
+  background:#4168b1;
+  border:1px solid #4168b1;
+  color:#fff;
+}
+.dott-admin .rental-guide .rental-manual-add:hover{
+  background:#355b9f;
+}
+.dott-admin .manual-rental-form{gap:14px}
+.dott-admin .manual-rental-filters{
+  display:grid;grid-template-columns:minmax(135px,.36fr) minmax(0,1fr);
+  gap:8px;
+  margin-bottom:9px;
+}
+.dott-admin .manual-rental-filters .field{width:100%;min-width:0}
+.dott-admin .manual-rental-games.field{
+  display:block;width:100%;height:auto;min-height:168px;
+  padding:4px;
+  border-color:#d5dfeb;
+  border-radius:10px;
+  background:#fff;
+  font-size:12px;
+  line-height:1.5;
+}
+.dott-admin .manual-rental-games option{
+  padding:7px 9px;border-radius:6px;
+  white-space:normal;
+}
+.dott-admin .manual-rental-games option:checked{
+  background:#dfe9f8;color:#234674;
+}
+.dott-admin .manual-rental-games option:disabled{
+  color:#a0a9b7;
+}
+.dott-admin .manual-rental-count{
+  display:block;
+  margin-top:7px;
+  color:#73859d;
+  font-size:11px;
+  line-height:1.55;
+}
+.dott-admin .manual-rental-explain{
+  background:#f3f7fd;
+  border:1px solid #dce7f5;
+  border-radius:10px;
+  padding:11px 12px;
+  color:#4f6580;
+  font-size:11px;
+  line-height:1.65;
+}
+.dott-admin .manual-rental-explain b{color:#2d5383}
+@media(max-width:700px){
+  .dott-admin .rental-guide .rental-guide-head{align-items:flex-start}
+  .dott-admin .rental-guide .rental-manual-add{
+    width:auto;
+    min-height:36px;
+  }
+  .dott-admin .manual-rental-filters{
+    grid-template-columns:minmax(0,1fr);
+    gap:7px;
+  }
+  .dott-admin .manual-rental-games.field{
+    min-height:154px;
+  }
+}
