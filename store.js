@@ -147,6 +147,66 @@ window.DOTT_DB={
     return restSelect('catalog_items',`select=*${filter}&order=name.asc`,'게임 목록');
   },
   async rentalLoans(){return restSelect('rental_loans','select=*&order=rented_at.desc,created_at.desc','대여 관리대장',true)},
+  async createManualRental({catalog_item_id,borrower,rented_at}){
+    // Use the same two existing tables as QR/catalog borrowing; no schema changes.
+    const itemId=String(catalog_item_id||'').trim();
+    const person=String(borrower||'').trim();
+    const date=String(rented_at||'').trim();
+    if(!itemId||!person||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))throw new Error('게임·대여자·대여일을 모두 입력해 주세요.');
+    const parsed=new Date(date+'T00:00:00');
+    const validDate=!Number.isNaN(parsed.getTime())&&parsed.getFullYear()===Number(date.slice(0,4))&&parsed.getMonth()+1===Number(date.slice(5,7))&&parsed.getDate()===Number(date.slice(8,10));
+    if(!validDate)throw new Error('대여일을 올바르게 입력해 주세요.');
+    const today=new Date(),todayStr=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+    if(date>todayStr)throw new Error('미래 날짜는 대여일로 지정할 수 없어요.');
+    // Refresh both records before writing, so stale tabs do not register obvious duplicates.
+    const [items,openLoans]=await Promise.all([
+      restSelect('catalog_items','select=*&id=eq.'+enc(itemId)+'&limit=1','게임 정보',true),
+      restSelect('rental_loans','select=id&catalog_item_id=eq.'+enc(itemId)+'&returned_at=is.null&limit=1','대여 상태',true)
+    ]);
+    const item=items[0];
+    if(!item)throw apiError('게임 목록에서 해당 게임을 찾지 못했어요. 목록을 새로고침해 주세요.',404);
+    if(openLoans.length||item.status==='대여중'||item.current_borrower||item.current_rented_at){
+      throw apiError('이미 대여중인 게임입니다. 기존 대여 내역을 먼저 확인해 주세요.',409);
+    }
+    if(item.status==='분실')throw apiError('분실 상태의 게임은 대여 등록할 수 없어요.',409);
+    const priorStatus=item.status||'보유';
+    // Conditional update claims the item before inserting the loan. Zero changed rows means
+    // somebody else edited/borrowed the game in the meantime; do not create a duplicate loan.
+    const updateQuery='id=eq.'+enc(itemId)+'&status=eq.'+enc(priorStatus)+'&current_borrower=is.null&current_rented_at=is.null';
+    const updated=await restWrite('PATCH','catalog_items',{query:updateQuery,row:{
+      status:'대여중',current_borrower:person,current_rented_at:date
+    }});
+    if(!Array.isArray(updated)||updated.length!==1){
+      throw apiError('다른 운영진이 게임 상태를 변경했어요. 명단을 갱신한 뒤 다시 확인해 주세요.',409);
+    }
+    try{
+      const inserted=await restWrite('POST','rental_loans',{row:{
+        catalog_item_id:itemId,game_name:item.name,borrower:person,rented_at:date,previous_status:priorStatus
+      }});
+      if(!Array.isArray(inserted)||inserted.length!==1)throw new Error('대여 내역 저장을 확인하지 못했어요.');
+      return inserted[0];
+    }catch(error){
+      // Network errors can occur after a successful POST. Check before rolling back.
+      let matchingLoan=null;
+      try{
+        const rows=await restSelect('rental_loans',
+          'select=*&catalog_item_id=eq.'+enc(itemId)+'&returned_at=is.null&borrower=eq.'+enc(person)+'&rented_at=eq.'+enc(date)+'&limit=1',
+          '대여 저장 확인',true);
+        matchingLoan=rows[0]||null;
+      }catch(_ignore){}
+      if(matchingLoan)return matchingLoan;
+      let undone=false;
+      try{
+        const restored=await restWrite('PATCH','catalog_items',{query:
+          'id=eq.'+enc(itemId)+'&status=eq.'+enc('대여중')+'&current_borrower=eq.'+enc(person)+'&current_rented_at=eq.'+enc(date),
+          row:{status:priorStatus,current_borrower:null,current_rented_at:null}
+        });
+        undone=Array.isArray(restored)&&restored.length===1;
+      }catch(_ignore){}
+      if(!undone)throw new Error('대여 등록 도중 오류가 났고 게임 상태 복원도 확인하지 못했어요. 게임 상태와 대여대장을 확인해 주세요. '+(error.message||error));
+      throw error;
+    }
+  },
   async settings(){
     try{const rows=await restSelect('site_settings','select=*&id=eq.main&limit=1','사이트 설정');return rows[0]||null}
     catch(error){console.warn('site_settings를 불러오지 못했습니다.',error);return null}
