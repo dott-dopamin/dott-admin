@@ -13,6 +13,7 @@ let attendanceSyncing=false;
 let scheduleView='month';
 let scheduleCursor=new Date(); scheduleCursor.setDate(1);
 let selectedScheduleIds=new Set();
+let rentalHistoryPage=1;
 let accountingSubtab='fees';
 let accountingMonth=new Date(); accountingMonth.setDate(1);
 let accountingFilter='all';
@@ -994,7 +995,29 @@ function rentalPanel(p){
   const allGames=[...data.boardgame,...data.murder,...data.deduction];
   const gameById=new Map(allGames.map(x=>[String(x.id),x]));
   const active=data.rentals.filter(x=>!x.returned_at);
-  const history=data.rentals.filter(x=>!!x.returned_at);
+  const history=data.rentals.filter(x=>!!x.returned_at)
+    .sort((a,b)=>
+      String(b.returned_at||'').localeCompare(String(a.returned_at||''))||
+      String(b.rented_at||'').localeCompare(String(a.rented_at||''))||
+      String(b.created_at||'').localeCompare(String(a.created_at||''))||
+      String(b.id||'').localeCompare(String(a.id||''))
+    );
+  const historyPerPage=10;
+  const historyTotalPages=Math.max(1,Math.ceil(history.length/historyPerPage));
+  rentalHistoryPage=Math.min(Math.max(1,rentalHistoryPage),historyTotalPages);
+  const visibleHistory=history.slice((rentalHistoryPage-1)*historyPerPage,rentalHistoryPage*historyPerPage);
+  const firstPage=Math.max(1,Math.min(rentalHistoryPage-2,historyTotalPages-4));
+  const lastPage=Math.min(historyTotalPages,firstPage+4);
+  const pageNumbers=Array.from({length:lastPage-firstPage+1},(_,i)=>firstPage+i);
+  const historyPager=history.length>historyPerPage
+    ? `<nav class="rental-history-pagination" aria-label="반납 완료 이력 페이지">
+        <span class="rental-history-range">전체 ${history.length}건 중 ${(rentalHistoryPage-1)*historyPerPage+1}–${Math.min(rentalHistoryPage*historyPerPage,history.length)}건 · ${rentalHistoryPage}/${historyTotalPages}페이지</span>
+        <div class="rental-history-pages">
+          <button class="btn rental-page-arrow" type="button" data-rental-page="${rentalHistoryPage-1}" aria-label="이전 페이지" ${rentalHistoryPage===1?'disabled':''}>‹</button>
+          ${pageNumbers.map(page=>`<button class="btn rental-page-number ${page===rentalHistoryPage?'active':''}" type="button" data-rental-page="${page}" ${page===rentalHistoryPage?'aria-current="page"':''} aria-label="반납 이력 ${page}페이지">${page}</button>`).join('')}
+          <button class="btn rental-page-arrow" type="button" data-rental-page="${rentalHistoryPage+1}" aria-label="다음 페이지" ${rentalHistoryPage===historyTotalPages?'disabled':''}>›</button>
+        </div>
+      </nav>`:'';
   const rowHtml=(x,activeRow)=>{
     const game=gameById.get(String(x.catalog_item_id));
     const gameName=x.game_name||game?.name||'삭제된 게임';
@@ -1002,8 +1025,14 @@ function rentalPanel(p){
   };
   p.innerHTML=`<div class="catalog-admin-desc rental-guide"><div class="rental-guide-head"><b>🧳 게임 대여 관리대장</b><button class="btn primary rental-manual-add" id="manualRentalAdd" type="button">+ 수동 대여 등록</button></div><p>QR을 찍지 않고 대여한 게임도 여기서 직접 등록할 수 있어요. 대여 등록 시 게임 목록의 상태가 <b>대여중</b>으로 변경됩니다. 반납은 아래 <b>반납완료</b> 버튼으로 처리해 주세요.</p></div>
   <div class="rental-section"><div class="rental-section-head"><b>현재 대여중</b><span>${active.length}건</span></div><div class="table-wrap"><table class="table rental-table"><thead><tr><th>게임명</th><th>대여자</th><th>대여일</th><th>상태</th><th>관리</th></tr></thead><tbody>${active.map(x=>rowHtml(x,true)).join('')||'<tr><td colspan="5">현재 대여중인 게임이 없습니다.</td></tr>'}</tbody></table></div></div>
-  <div class="rental-section"><div class="rental-section-head"><b>대여 이력</b><span>${history.length}건</span></div><div class="table-wrap"><table class="table rental-table"><thead><tr><th>게임명</th><th>대여자</th><th>대여일</th><th>반납일</th><th>상태</th></tr></thead><tbody>${history.map(x=>rowHtml(x,false)).join('')||'<tr><td colspan="5">반납 완료된 대여 이력이 없습니다.</td></tr>'}</tbody></table></div></div>`;
+  <div class="rental-section"><div class="rental-section-head"><b>대여 이력</b><span>${history.length}건 · 최근 반납 순</span></div><div class="table-wrap"><table class="table rental-table"><thead><tr><th>게임명</th><th>대여자</th><th>대여일</th><th>반납일</th><th>상태</th></tr></thead><tbody>${visibleHistory.map(x=>rowHtml(x,false)).join('')||'<tr><td colspan="5">반납 완료된 대여 이력이 없습니다.</td></tr>'}</tbody></table></div>${historyPager}</div>`;
   document.getElementById('manualRentalAdd').onclick=()=>manualRentalModal();
+  p.querySelectorAll('[data-rental-page]').forEach(btn=>btn.onclick=()=>{
+    const page=Number(btn.dataset.rentalPage);
+    if(!Number.isInteger(page)||page<1||page>historyTotalPages||page===rentalHistoryPage)return;
+    rentalHistoryPage=page;
+    rentalPanel(p);
+  });
   p.querySelectorAll('[data-rental-return]').forEach(btn=>btn.onclick=async()=>{
     const loan=data.rentals.find(x=>String(x.id)===String(btn.dataset.rentalReturn));
     if(!loan||loan.returned_at)return;
@@ -1013,7 +1042,7 @@ function rentalPanel(p){
     try{
       await DOTT_DB.update('rental_loans',loan.id,{returned_at:todayYmd()});
       if(game)await DOTT_DB.update('catalog_items',game.id,{status:loan.previous_status||'도트',current_borrower:null,current_rented_at:null});
-      await loadAll();renderAdmin();toast('반납완료 처리했습니다.');
+      await loadAll();rentalHistoryPage=1;renderAdmin();toast('반납완료 처리했습니다.');
     }catch(e){alert(e.message||e);btn.disabled=false}
   });
 }
