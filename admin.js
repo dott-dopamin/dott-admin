@@ -915,6 +915,80 @@ function catalogDifficultyMeterHtml(v){
   return `<span title="난이도 ${esc(label)} / 5" style="display:inline-flex;align-items:center;white-space:nowrap">${boxes}</span>`;
 }
 
+function manualRentalModal(){
+  const gameTypes={boardgame:'보드게임',murder:'머더미스터리',deduction:'추리게임'};
+  const games=[...data.boardgame,...data.murder,...data.deduction]
+    .filter(game=>game.id&&game.name)
+    .sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
+  if(!games.length)return alert('게임 목록이 비어 있어요. 목록을 새로고침한 뒤 다시 시도해 주세요.');
+  const activeIds=new Set(data.rentals.filter(x=>!x.returned_at).map(x=>String(x.catalog_item_id)));
+  const rentable=game=>!activeIds.has(String(game.id))&&game.status!=='대여중'&&game.status!=='분실'&&!game.current_borrower&&!game.current_rented_at;
+  showModal('수동 대여 등록',`<div class="form-grid manual-rental-form">
+    <div class="full">
+      <label class="label" for="manualRentalSearch">게임 검색 · 선택</label>
+      <div class="manual-rental-filters"><select class="field" id="manualRentalKind" aria-label="게임 카테고리"><option value="">전체 게임</option><option value="boardgame">보드게임</option><option value="murder">머더미스터리</option><option value="deduction">추리게임</option></select><input class="field" id="manualRentalSearch" type="search" placeholder="게임 이름을 입력하세요" autocomplete="off"></div>
+      <select class="field manual-rental-games" id="manualRentalGame" size="6" aria-label="대여할 게임 선택" required></select>
+      <small class="manual-rental-count" id="manualRentalCount">등록된 게임 목록을 불러오는 중...</small>
+    </div>
+    <div><label class="label" for="manualRentalBorrower">대여자</label><input class="field" id="manualRentalBorrower" type="text" placeholder="예: 김민수" autocomplete="off" maxlength="80" required></div>
+    <div><label class="label" for="manualRentalDate">대여일</label><input class="field" id="manualRentalDate" type="date" value="${todayYmd()}" required></div>
+    <div class="full manual-rental-explain">선택한 게임은 자동으로 <b>대여중</b> 상태가 되고, 기존 QR 대여와 동일한 관리대장에 기록돼요. 이미 대여중이거나 분실 상태인 게임은 다시 등록할 수 없어요.</div>
+  </div>`,async m=>{
+    const itemId=m.querySelector('#manualRentalGame')?.value||'';
+    const borrower=m.querySelector('#manualRentalBorrower')?.value.trim()||'';
+    const rentedAt=m.querySelector('#manualRentalDate')?.value||'';
+    const game=games.find(x=>String(x.id)===itemId);
+    if(!game)throw new Error('대여할 게임을 검색해서 선택해 주세요.');
+    if(!rentable(game))throw new Error('이미 대여중이거나 대여할 수 없는 상태의 게임이에요.');
+    if(!borrower||!rentedAt)throw new Error('대여자와 대여일을 입력해 주세요.');
+    const created=await DOTT_DB.createManualRental({catalog_item_id:itemId,borrower,rented_at:rentedAt});
+    // A completed write is a success even if the subsequent screen refresh is unavailable.
+    try{
+      const [freshLoans,freshGames]=await Promise.all([DOTT_DB.rentalLoans(),DOTT_DB.catalog()]);
+      data.rentals=freshLoans;
+      data.boardgame=freshGames.filter(x=>x.kind==='boardgame');
+      data.murder=freshGames.filter(x=>x.kind==='murder');
+      data.deduction=freshGames.filter(x=>x.kind==='deduction');
+    }catch(error){
+      console.warn('대여 저장 완료 후 목록 동기화 실패',error);
+      if(!data.rentals.some(x=>String(x.id)===String(created.id)))data.rentals.unshift(created);
+      const local=[...data.boardgame,...data.murder,...data.deduction].find(x=>String(x.id)===itemId);
+      if(local){local.status='대여중';local.current_borrower=borrower;local.current_rented_at=rentedAt;}
+      toast('대여 등록은 완료했어요. 전체 최신 내역은 새로고침으로 확인해 주세요.');
+    }
+    const panel=document.getElementById('panel');
+    if(panel&&tab==='rentals')rentalPanel(panel);
+    toast('수동 대여 등록 완료 · 대여대장과 게임 상태에 반영했어요.');
+  });
+  const query=document.getElementById('manualRentalSearch');
+  const type=document.getElementById('manualRentalKind');
+  const list=document.getElementById('manualRentalGame');
+  const count=document.getElementById('manualRentalCount');
+  const save=document.getElementById('modalSave');
+  if(!query||!type||!list||!count||!save)return;
+  save.textContent='대여 등록';
+  const refresh=()=>{
+    const search=query.value.trim().toLocaleLowerCase();
+    const kind=type.value;
+    const matches=games.filter(game=>(!kind||game.kind===kind)&&(!search||String(game.name).toLocaleLowerCase().includes(search)));
+    const visible=matches.slice(0,50);
+    list.innerHTML='<option value="">게임을 선택하세요</option>'+visible.map(game=>{
+      const blocked=!rentable(game);
+      const reason=blocked?(game.status==='분실'?' · 분실':' · 대여중'):'';
+      return `<option value="${esc(game.id)}" ${blocked?'disabled':''}>[${gameTypes[game.kind]||'게임'}] ${esc(game.name)}${reason}</option>`;
+    }).join('');
+    list.value='';
+    save.disabled=true;
+    count.textContent=matches.length
+      ?`검색 결과 ${matches.length}개${matches.length>visible.length?' · 처음 50개만 표시, 이름을 더 입력해 주세요':''} · 게임을 선택해 주세요.`
+      :'검색 결과가 없어요. 게임 이름이나 카테고리를 다시 확인해 주세요.';
+  };
+  query.addEventListener('input',refresh);
+  type.addEventListener('change',refresh);
+  list.addEventListener('change',()=>{save.disabled=!list.value});
+  refresh();
+}
+
 function rentalPanel(p){
   const allGames=[...data.boardgame,...data.murder,...data.deduction];
   const gameById=new Map(allGames.map(x=>[String(x.id),x]));
@@ -925,9 +999,10 @@ function rentalPanel(p){
     const gameName=x.game_name||game?.name||'삭제된 게임';
     return `<tr><td><b>${esc(gameName)}</b></td><td>${esc(x.borrower||'-')}</td><td>${esc(x.rented_at||'-')}</td>${activeRow?`<td><span class="rental-status rental-active">대여중</span></td><td><button class="btn rental-return-btn" data-rental-return="${x.id}">반납완료</button></td>`:`<td>${esc(x.returned_at||'-')}</td><td><span class="rental-status rental-done">반납완료</span></td>`}</tr>`;
   };
-  p.innerHTML=`<div class="catalog-admin-desc rental-guide"><b>🧳 게임 대여 관리대장</b><p>게임 수정 화면에서 상태를 <b>대여중</b>으로 변경하면 대여자와 대여일을 입력할 수 있습니다. 반납 시 아래 <b>반납완료</b> 버튼만 누르면 됩니다.</p></div>
+  p.innerHTML=`<div class="catalog-admin-desc rental-guide"><div class="rental-guide-head"><b>🧳 게임 대여 관리대장</b><button class="btn primary rental-manual-add" id="manualRentalAdd" type="button">+ 수동 대여 등록</button></div><p>QR을 찍지 않고 대여한 게임도 여기서 직접 등록할 수 있어요. 대여 등록 시 게임 목록의 상태가 <b>대여중</b>으로 변경됩니다. 반납은 아래 <b>반납완료</b> 버튼으로 처리해 주세요.</p></div>
   <div class="rental-section"><div class="rental-section-head"><b>현재 대여중</b><span>${active.length}건</span></div><div class="table-wrap"><table class="table rental-table"><thead><tr><th>게임명</th><th>대여자</th><th>대여일</th><th>상태</th><th>관리</th></tr></thead><tbody>${active.map(x=>rowHtml(x,true)).join('')||'<tr><td colspan="5">현재 대여중인 게임이 없습니다.</td></tr>'}</tbody></table></div></div>
   <div class="rental-section"><div class="rental-section-head"><b>대여 이력</b><span>${history.length}건</span></div><div class="table-wrap"><table class="table rental-table"><thead><tr><th>게임명</th><th>대여자</th><th>대여일</th><th>반납일</th><th>상태</th></tr></thead><tbody>${history.map(x=>rowHtml(x,false)).join('')||'<tr><td colspan="5">반납 완료된 대여 이력이 없습니다.</td></tr>'}</tbody></table></div></div>`;
+  document.getElementById('manualRentalAdd').onclick=()=>manualRentalModal();
   p.querySelectorAll('[data-rental-return]').forEach(btn=>btn.onclick=async()=>{
     const loan=data.rentals.find(x=>String(x.id)===String(btn.dataset.rentalReturn));
     if(!loan||loan.returned_at)return;
