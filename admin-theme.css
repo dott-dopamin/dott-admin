@@ -816,3 +816,24 @@ html:has(body.dott-admin){background:#f2f5fa}
     padding:5px 7px;
   }
 }
+
+/* Homepage content editor: preview the public warm-ivory reservation layout. */
+.dott-admin .settings-preview.settings-home-preview{display:block;min-height:0;background:#fffefa;border-color:#e5dacf;padding:17px 14px;color:#4b433a}
+.dott-admin .settings-home-heading{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:12px}
+.dott-admin .settings-home-preview .settings-preview-badge{background:#fff4ee;color:#a14118;max-width:100%;font-size:10px}
+.dott-admin .settings-home-preview h3{color:#4b433a;font-size:clamp(19px,1.7vw,27px);line-height:1.25;margin:0;font-weight:800}
+.dott-admin .settings-home-preview #heroPreviewSubtitle{min-height:18px;color:#85786c;font-size:12px;line-height:1.5;margin:0}
+.dott-admin .settings-home-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%);gap:9px;align-items:start}
+.dott-admin .settings-home-calendar,.dott-admin .settings-home-guide,.dott-admin .settings-home-notices{border:1px solid #e5dacf;border-radius:8px;overflow:hidden;background:#fffefa;min-width:0}
+.dott-admin .settings-home-calendar-head,.dott-admin .settings-home-guide>b{display:block;font-size:11px;font-weight:750;padding:9px;border-bottom:1px solid #e5dacf}
+.dott-admin .settings-home-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));font-size:9px;text-align:center}
+.dott-admin .settings-home-calendar-grid>*{border-bottom:1px solid #eae2d8;border-right:1px solid #eae2d8;padding:5px 0;color:#82776b;min-width:0}
+.dott-admin .settings-home-calendar-grid>i{min-height:35px}
+.dott-admin .settings-home-calendar-grid>:nth-child(7n+6){background:#fdfaf5}
+.dott-admin .settings-home-calendar-grid>:nth-child(7n){border-right:0}
+.dott-admin .settings-home-calendar-grid>:nth-last-child(-n+7){border-bottom:0}
+.dott-admin .settings-home-sidebar{display:flex;flex-direction:column;gap:8px;min-width:0}
+.dott-admin .settings-home-today{font-size:11px;font-weight:750;padding:5px 4px;color:#75614f}
+.dott-admin .settings-home-preview #heroPreviewDescription{padding:9px;color:#74695e;font-size:11px;line-height:1.7;white-space:pre-wrap}
+.dott-admin .settings-home-notices{font-size:11px;font-weight:750;padding:9px}
+@media(max-width:560px){.dott-admin .settings-home-columns{grid-template-columns:1fr}.dott-admin .settings-home-calendar-grid>i{min-height:24px}}
