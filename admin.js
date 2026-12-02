@@ -235,12 +235,12 @@ function dashboardWaitRequestsHtml(){
     .filter(x=>x.schedule&&!x.schedule.wait_replaced&&String(x.schedule.event_date||'')>=today&&!isCancelledStatus(x.schedule.status))
     .sort((a,b)=>String(a.schedule.event_date||'').localeCompare(String(b.schedule.event_date||''))||String(a.schedule.event_time||'').localeCompare(String(b.schedule.event_time||''))||String(a.wait.created_at||'').localeCompare(String(b.wait.created_at||'')));
   const item=({wait,schedule})=>{
-    const category=wait.category==='strategy'?'전략':'보겜';
+    const category=wait.category==='murder'?'머미':wait.category==='strategy'?'전략':'보겜';
     const response=waitResponseButtons(wait,schedule,'data-dashboard-wait-response');
     return `<div class="dash-wait-item">
       <div class="dash-wait-date"><b>${esc(String(schedule.event_date||'').slice(5).replace('-',' / '))}</b><small>${esc(String(schedule.event_time||'').slice(0,5))}</small></div>
       <div class="dash-wait-event"><strong>${esc(wait.requested_title||'일정명 미입력')}</strong><span>기존: ${esc(schedule.title||'일정')} · 벙주 ${esc(schedule.manager||'-')}</span></div>
-      <span class="dash-wait-category ${wait.category==='strategy'?'strategy':'board'}">${category}</span>
+      <span class="dash-wait-category ${wait.category==='murder'?'murder':wait.category==='strategy'?'strategy':'board'}">${category}</span>
       <div class="dash-wait-request"><b>${esc(wait.requester_name||'-')}</b><span>${esc(String(wait.requested_time||'').slice(0,5)||'-')} · ${wait.people||'-'}명</span></div>
       <div class="dash-wait-actions">${response}<button type="button" class="wait-delete" data-dashboard-wait-delete="${esc(wait.id)}">삭제</button></div>
     </div>`;
@@ -383,7 +383,7 @@ function scheduleWaitManageModal(schedule){
   const list=waits.map(w=>{
     const responseActions=waitResponseButtons(w,schedule);
     const actions=responseActions+`<button type="button" class="wait-delete" data-wait-delete="${w.id}">삭제</button>`;
-    return `<div class="schedule-wait-admin-row" data-admin-wait-row="${w.id}"><div class="schedule-wait-admin-content"><strong class="schedule-wait-request-title">${esc(w.requested_title||'일정명 미입력')}</strong><div class="schedule-wait-admin-main"><span class="schedule-wait-kind">${w.category==='strategy'?'전략':'보겜'}</span><strong>${esc(w.requester_name||'-')}</strong><span>${w.people||'-'}명 · ${esc(String(w.requested_time||'').slice(0,5)||'-')}</span></div></div><div class="schedule-wait-admin-actions">${actions}</div></div>`;
+    return `<div class="schedule-wait-admin-row" data-admin-wait-row="${w.id}"><div class="schedule-wait-admin-content"><strong class="schedule-wait-request-title">${esc(w.requested_title||'일정명 미입력')}</strong><div class="schedule-wait-admin-main"><span class="schedule-wait-kind">${w.category==='murder'?'머미':w.category==='strategy'?'전략':'보겜'}</span><strong>${esc(w.requester_name||'-')}</strong><span>${w.people||'-'}명 · ${esc(String(w.requested_time||'').slice(0,5)||'-')}</span></div></div><div class="schedule-wait-admin-actions">${actions}</div></div>`;
   }).join('');
   showModal(`${archived?'장소 이동 이력':'대기 관리'} · ${schedule.title}`,`<div class="schedule-wait-admin-head"><b>${fmtDate(schedule.event_date)} · ${esc(String(schedule.event_time||'').slice(0,5))}</b><span>${archived?'장소 이동 완료':schedule.wait_allowed?'새 대기 허용':'새 대기 불가'} · ${waits.length}건</span></div><div class="schedule-wait-admin-list">${list||'<div class="schedule-wait-admin-empty">등록된 대기가 없습니다.</div>'}</div><p class="accounting-note">${archived?'기존 벙과 대기 응답의 이력입니다. 공개 캘린더에는 확정된 새 일정만 표시됩니다.':'O 대기승인은 기존 일정과 대기를 유지합니다. O 대기확정 시에만 기존 벙이 장소 이동 처리되고 새 벙이 정식 예약되며, 나머지 대기는 자동 X 처리됩니다.'}</p>`,async()=>{});
   const save=document.getElementById('modalSave');if(save)save.style.display='none';
