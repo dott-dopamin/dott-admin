@@ -152,7 +152,7 @@ window.DOTT_DB={
     const itemId=String(catalog_item_id||'').trim();
     const person=String(borrower||'').trim();
     const date=String(rented_at||'').trim();
-    if(!itemId||!person||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))throw new Error('게임·대여자·대여일을 모두 입력해 주세요.');
+    if(!itemId||!person||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new Error('게임·대여자·대여일을 모두 입력해 주세요.');
     const parsed=new Date(date+'T00:00:00');
     const validDate=!Number.isNaN(parsed.getTime())&&parsed.getFullYear()===Number(date.slice(0,4))&&parsed.getMonth()+1===Number(date.slice(5,7))&&parsed.getDate()===Number(date.slice(8,10));
     if(!validDate)throw new Error('대여일을 올바르게 입력해 주세요.');
