@@ -6,7 +6,7 @@ body.dott-admin {background:#eff3f8;color:#1d2c40;}
 .dott-admin .admin-topbar .brand-mark {background:#567af4;color:white;border-radius:12px;font-weight:900;}
 .dott-admin .admin-topbar .brand strong {color:white;font-size:16px;letter-spacing:.5px;}
 .dott-admin .admin-topbar .brand small{color:#bbcadc;}
-.dott-admin .admin-top-hint{margin:auto;color:#8fa4c1;font-size:11px;font-weight:800;letter-spacing:1.7px;}
+.dott-admin .admin-top-hint{position:absolute;left:50%;transform:translateX(-50%);margin:0;color:#8fa4c1;font-size:11px;font-weight:800;letter-spacing:1.7px;}
 .dott-admin .admin-topbar .admin-link{margin-left:0;color:#e5ecfb;background:#2b425e;border:1px solid #456080;border-radius:10px;padding:10px 13px;text-decoration:none;white-space:nowrap;font-size:12px;}
 .dott-admin .admin-layout{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 136px);}
 .dott-admin .admin-sidebar{background:#fff;border-right:1px solid #e3e9f2;padding:28px 13px 18px;display:flex;flex-direction:column;}
