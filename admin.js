@@ -149,7 +149,14 @@ function renderAdmin(){
   const navGroups=[['운영 관리',['dashboard','stats','schedules','attendance']],['콘텐츠 관리',['notices','boardgame','murder','deduction','rentals']],['재무 · 설정',['accounting','settings']]];
   const titles={dashboard:['통합 대시보드','도트의 운영 현황을 한눈에 확인하세요.'],stats:['운영 통계','월별 벙 현황 · 회비 납부 · 최근 출석을 확인합니다.'],schedules:['일정 관리','예약 일정과 이용 현황을 관리합니다.'],attendance:['출석 관리','회원 활동 내역을 관리합니다.'],notices:['공지 관리','회원에게 표시할 공지사항을 관리합니다.'],boardgame:['보드게임','보유 게임과 소유주를 관리합니다.'],murder:['머더미스터리','시나리오 목록을 관리합니다.'],deduction:['추리게임','추리게임 목록을 관리합니다.'],rentals:['대여 관리','대여 현황과 반납을 관리합니다.'],accounting:['회비 · 회계','납부·지출·월 마감 내역을 관리합니다.'],settings:['관리자 설정','내 계정 · 홈페이지 문구 · 백업 · 운영진 권한을 관리합니다.']};
   const [pageTitle,pageDesc]=titles[tab]||titles.dashboard;
-  app.innerHTML=`${nav('admin')}<div class="admin-layout"><aside class="admin-sidebar"><div class="sidebar-label">DOTT WORKSPACE</div><div class="sidebar-nav">${navGroups.map(([group,ids])=>`<div class="nav-group"><div class="nav-group-title">${group}</div>${ids.map(id=>{const item=tabs.find(x=>x[0]===id);return `<button class="tab ${tab===id?'active':''}" data-tab="${id}">${item?.[1]||id}</button>`}).join('')}</div>`).join('')}</div><div class="sidebar-bottom"><span class="status-dot"></span> 공통 Supabase 연결</div></aside><main class="admin-wrap"><section class="admin-hero"><div><span class="eyebrow">DOTT / OPERATIONS</span><h1>${pageTitle}</h1><p>${pageDesc}</p></div><div class="toolbar"><a class="btn" href="${esc(CFG.publicSiteUrl)}" target="_blank" rel="noopener noreferrer">↗ 회원 사이트</a><button class="btn" id="refreshData" type="button">↻ 새로고침</button><button class="btn" id="logout" type="button">로그아웃</button></div></section>${loadWarning}<div id="panel"></div></main></div>${footer()}`;
+  // 추리게임의 설명 문구만 페이지 타이틀 바로 옆에 작은 편집기로 표시합니다.
+  const deductionDesc=(data.settings&&data.settings.deduction_description)||'추리·사건 해결형 게임 보유 목록을 확인하세요.';
+  const deductionHeaderEditor=tab==='deduction'? `<div class="deduction-hero-editor">
+    <label class="label" for="catalogDesc">리스트 설명 문구</label>
+    <div class="deduction-hero-editor-row"><textarea class="field" id="catalogDesc" rows="2" aria-label="추리게임 리스트 설명 문구">${esc(deductionDesc)}</textarea><button class="btn" id="saveCatalogDesc" type="button">저장</button></div>
+    <div class="error" id="catalogDescErr"></div>
+  </div>`:'';
+  app.innerHTML=`${nav('admin')}<div class="admin-layout"><aside class="admin-sidebar"><div class="sidebar-label">DOTT WORKSPACE</div><div class="sidebar-nav">${navGroups.map(([group,ids])=>`<div class="nav-group"><div class="nav-group-title">${group}</div>${ids.map(id=>{const item=tabs.find(x=>x[0]===id);return `<button class="tab ${tab===id?'active':''}" data-tab="${id}">${item?.[1]||id}</button>`}).join('')}</div>`).join('')}</div><div class="sidebar-bottom"><span class="status-dot"></span> 공통 Supabase 연결</div></aside><main class="admin-wrap"><section class="admin-hero ${tab==='deduction'?'deduction-page-hero':''}"><div><span class="eyebrow">DOTT / OPERATIONS</span><h1>${pageTitle}</h1><p>${pageDesc}</p></div>${deductionHeaderEditor}<div class="toolbar"><a class="btn" href="${esc(CFG.publicSiteUrl)}" target="_blank" rel="noopener noreferrer">↗ 회원 사이트</a><button class="btn" id="refreshData" type="button">↻ 새로고침</button><button class="btn" id="logout" type="button">로그아웃</button></div></section>${loadWarning}<div id="panel"></div></main></div>${footer()}`;
   // app.innerHTML로 메뉴 DOM이 교체되므로 새 메뉴에 기존 가로 위치를 복원합니다.
   const sidebarNav=document.querySelector('.dott-admin .admin-sidebar .sidebar-nav');
   if(sidebarNav)sidebarNav.scrollLeft=sidebarNavScrollLeft;
@@ -1066,21 +1073,10 @@ function catalogPanel(p,kind){
     return `<tr><td style="text-align:left"><b>${esc(x.name)}</b>${expansionBadge}</td><td style="text-align:center">${x.min_players||'?'}~${x.max_players||'?'}인</td><td style="text-align:center">${esc(catalogPlaytimeLabel(x.playtime))}</td><td style="text-align:center">${catalogDifficultyMeterHtml(x.difficulty)}</td><td style="text-align:center">${esc(x.genre||'')}</td><td style="text-align:center">${esc(x.status||'-')}</td><td style="text-align:center">${esc(x.note||'-')}</td><td style="text-align:center"><div class="actions" style="justify-content:center"><button class="icon-btn" data-edit="${x.id}">✎</button><button class="icon-btn" data-del="${x.id}">♲</button></div></td></tr>`;
   }).join('')||`<tr><td colspan="8">등록된 ${title}이 없습니다.</td></tr>`;
   const murderNoticeEditor=kind==='murder'?`<div class="catalog-admin-desc"><div class="catalog-admin-card-head"><label class="label">머더미스터리 이용수칙 · 공지 팝업</label><button class="btn" id="saveMurderNotice">버튼·공지 저장</button></div><p style="font-size:11px;color:var(--muted);line-height:1.55;margin:0 0 9px">공개 머더미스터리 페이지의 공지 버튼을 눌렀을 때 뜨는 별도 팝업입니다. 버튼 이름과 공지 내용을 각각 수정할 수 있습니다.</p><div style="margin-bottom:10px"><label class="label" style="font-size:11px">공지 버튼 이름</label><input id="murderNoticeButtonLabel" class="field" maxlength="30" placeholder="예: 이용수칙 · 공지 보기" value="${esc((data.settings&&data.settings.murder_notice_button_label)||'이용수칙 · 공지 보기')}"></div><div class="catalog-admin-desc-row"><textarea id="murderNotice" class="field" rows="7" placeholder="이용수칙, 플레이 안내, 주의사항 등을 입력하세요.">${esc((data.settings&&data.settings.murder_notice)||'')}</textarea></div><div class="error" id="murderNoticeErr"></div></div>`:'';
-  // 추리게임만 '등록 건수 / 설명 편집 / 게임 추가'를 한 줄에 배치합니다.
-  // 보드게임·머더미스터리의 기존 HTML과 설정 저장 동작은 보존합니다.
+  // 추리게임은 제목 옆(상단 관리자 헤더)에서 설명을 편집합니다.
+  // 목록 상단에는 기존 등록 건수와 추가 버튼만 남깁니다.
   const catalogTop=kind==='deduction'
-    ? `<div class="admin-tools deduction-catalog-toolbar">
-        <div class="deduction-catalog-count"><b>${rows.length}개</b> 등록됨</div>
-        <div class="deduction-catalog-description">
-          <label class="label" for="catalogDesc">추리게임 리스트 제목 아래 설명 문구</label>
-          <div class="deduction-catalog-description-row">
-            <textarea id="catalogDesc" class="field" rows="2" aria-label="추리게임 리스트 설명 문구">${esc(currentDesc)}</textarea>
-            <button class="btn" id="saveCatalogDesc" type="button">설명 저장</button>
-          </div>
-          <div class="error" id="catalogDescErr"></div>
-        </div>
-        <button class="btn primary deduction-catalog-add" id="add" type="button">+ ${title} 추가</button>
-      </div>`
+    ? `<div class="admin-tools"><div>${rows.length}개 등록됨</div><button class="btn primary" id="add" type="button">+ ${title} 추가</button></div>`
     : `<div class="${kind==='murder'?'murder-admin-editors':''}"><div class="catalog-admin-desc"><div class="catalog-admin-card-head"><label class="label">${title} 리스트 제목 아래 설명 문구</label><button class="btn" id="saveCatalogDesc">설명 저장</button></div><div class="catalog-admin-desc-row"><textarea id="catalogDesc" class="field" rows="2">${esc(currentDesc)}</textarea></div><div class="error" id="catalogDescErr"></div></div>${murderNoticeEditor}</div><div class="admin-tools"><div>${rows.length}개 등록됨</div><button class="btn primary" id="add">+ ${title} 추가</button></div>`;
   p.innerHTML=`${catalogTop}<div class="table-wrap admin-catalog-table-wrap"><table class="table admin-catalog-table admin-catalog-${kind}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
   document.getElementById('saveCatalogDesc').onclick=async()=>{
