@@ -842,103 +842,103 @@ html:has(body.dott-admin){background:#f2f5fa}
 .dott-admin .settings-home-preview #heroPreviewSubtitle p{margin:0;font:inherit;color:inherit}
 
 
-/* DOTT ADMIN: deduction catalog compact inline description toolbar v1 (2026-12-05) */
-.dott-admin .deduction-catalog-toolbar{
+/* DOTT ADMIN: deduction description beside main page title v2 (2026-12-05) */
+.dott-admin .admin-hero.deduction-page-hero{
   display:grid;
-  grid-template-columns:max-content minmax(0,1fr) max-content;
+  grid-template-columns:minmax(170px,245px) minmax(280px,390px) minmax(0,1fr);
   align-items:center;
-  column-gap:20px;
-  row-gap:10px;
-  padding:12px 16px;
-  margin-bottom:12px;
-  min-width:0;
-  border:1px solid #dce5f0;
-  border-radius:13px;
-  background:#f7f9fc;
+  column-gap:22px;
+  row-gap:12px;
 }
-.dott-admin .deduction-catalog-count{
-  white-space:nowrap;
-  color:#536987;
-  font-size:12px;
-}
-.dott-admin .deduction-catalog-count b{
-  color:#263f5d;
-  font-size:14px;
-  font-weight:800;
-}
-.dott-admin .deduction-catalog-description{
+.dott-admin .deduction-page-hero > div:first-child{
   min-width:0;
 }
-.dott-admin .deduction-catalog-description .label{
-  margin:0 0 5px;
-  color:#5b7190;
-  font-size:11px;
-  font-weight:700;
-}
-.dott-admin .deduction-catalog-description-row{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) max-content;
-  align-items:center;
-  gap:8px;
+.dott-admin .deduction-page-hero .deduction-hero-editor{
   min-width:0;
+  max-width:390px;
 }
-.dott-admin .deduction-catalog-description-row textarea.field{
+.dott-admin .deduction-page-hero .deduction-hero-editor .label{
   display:block;
+  color:#617594;
+  font-size:11px;
+  font-weight:750;
+  margin:0 0 5px;
+}
+.dott-admin .deduction-page-hero .deduction-hero-editor-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 55px;
+  align-items:center;
+  gap:7px;
+}
+.dott-admin .deduction-page-hero .deduction-hero-editor textarea.field{
   box-sizing:border-box;
+  display:block;
   width:100%;
   min-width:0;
-  min-height:49px;
-  height:49px;
-  max-height:140px;
-  padding:7px 10px;
-  line-height:1.45;
-  font-size:12px;
-  resize:vertical;
+  height:45px;
+  min-height:45px;
+  max-height:95px;
+  padding:6px 9px;
+  border-color:#d7e1ed;
   background:#fff;
-  border-color:#d7e1ef;
+  font-size:11.5px;
+  line-height:1.45;
+  resize:vertical;
 }
-.dott-admin .deduction-catalog-description-row #saveCatalogDesc{
-  flex:0 0 auto;
-  min-width:75px;
+.dott-admin .deduction-page-hero .deduction-hero-editor #saveCatalogDesc{
+  box-sizing:border-box;
+  min-width:55px;
   min-height:35px;
+  padding:7px 8px;
   font-size:11px;
-  font-weight:700;
+  font-weight:750;
   white-space:nowrap;
 }
-.dott-admin .deduction-catalog-description .error:not(:empty){
-  margin:5px 0 0;
+.dott-admin .deduction-page-hero .deduction-hero-editor .error:not(:empty){
+  margin-top:4px;
+  font-size:11px;
 }
-.dott-admin .deduction-catalog-toolbar .deduction-catalog-add{
-  white-space:nowrap;
-  min-height:36px;
-  font-size:12px;
+.dott-admin .deduction-page-hero > .toolbar{
+  justify-self:end;
+  min-width:0;
 }
-@media(max-width:820px){
-  .dott-admin .deduction-catalog-toolbar{
+@media(max-width:1150px){
+  .dott-admin .admin-hero.deduction-page-hero{
     grid-template-columns:minmax(0,1fr) max-content;
-    align-items:center;
-    gap:10px;
-    padding:12px;
+    column-gap:12px;
   }
-  .dott-admin .deduction-catalog-count{
+  .dott-admin .deduction-page-hero > div:first-child{
     grid-column:1;
     grid-row:1;
   }
-  .dott-admin .deduction-catalog-toolbar .deduction-catalog-add{
+  .dott-admin .deduction-page-hero > .toolbar{
     grid-column:2;
     grid-row:1;
   }
-  .dott-admin .deduction-catalog-description{
+  .dott-admin .deduction-page-hero .deduction-hero-editor{
     grid-column:1/-1;
     grid-row:2;
+    width:100%;
+    max-width:390px;
   }
 }
-@media(max-width:420px){
-  .dott-admin .deduction-catalog-description-row{
+@media(max-width:700px){
+  .dott-admin .admin-hero.deduction-page-hero{
     grid-template-columns:minmax(0,1fr);
-    gap:7px;
+    gap:11px;
   }
-  .dott-admin .deduction-catalog-description-row #saveCatalogDesc{
-    justify-self:end;
+  .dott-admin .deduction-page-hero > div:first-child{
+    grid-column:1;
+    grid-row:1;
+  }
+  .dott-admin .deduction-page-hero .deduction-hero-editor{
+    grid-column:1;
+    grid-row:2;
+    max-width:100%;
+  }
+  .dott-admin .deduction-page-hero > .toolbar{
+    grid-column:1;
+    grid-row:3;
+    justify-self:start;
   }
 }
