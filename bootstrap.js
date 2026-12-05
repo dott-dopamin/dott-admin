@@ -3,7 +3,7 @@
   const entry=bootScript?.dataset?.entry||'';
   const app=document.getElementById('app');
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-  const BUILD='dott-admin-20261205-deduction-header-editor-v2';
+  const BUILD='dott-admin-20261205-boardgame-header-editor-v1';
 
   function loadScript(src,{timeout=9000,retries=2}={}){
     return (async()=>{
