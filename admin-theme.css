@@ -840,3 +840,38 @@ html:has(body.dott-admin){background:#f2f5fa}
 
 .dott-admin .settings-home-preview #heroPreviewSubtitle{white-space:pre-wrap;overflow-wrap:anywhere}
 .dott-admin .settings-home-preview #heroPreviewSubtitle p{margin:0;font:inherit;color:inherit}
+
+
+/* DOTT ADMIN · compact deduction description popup (2026-12-05) */
+.dott-admin .modal.deduction-description-modal{
+  width:min(490px,100%);
+  max-width:100%;
+}
+.dott-admin .deduction-description-form .label{
+  display:block;
+  font-size:12px;
+  font-weight:750;
+  margin-bottom:9px;
+  color:#48617f;
+}
+.dott-admin .deduction-description-form textarea.field{
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:132px;
+  font-size:14px;
+  line-height:1.65;
+  padding:12px 14px;
+  resize:vertical;
+}
+.dott-admin .deduction-description-form p{
+  color:#71849d;
+  font-size:11px;
+  line-height:1.6;
+  margin:10px 0 0;
+}
+@media(max-width:560px){
+  .dott-admin .modal.deduction-description-modal{width:100%;}
+  .dott-admin .deduction-description-form textarea.field{min-height:118px;}
+}
