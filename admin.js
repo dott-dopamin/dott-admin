@@ -1066,7 +1066,23 @@ function catalogPanel(p,kind){
     return `<tr><td style="text-align:left"><b>${esc(x.name)}</b>${expansionBadge}</td><td style="text-align:center">${x.min_players||'?'}~${x.max_players||'?'}인</td><td style="text-align:center">${esc(catalogPlaytimeLabel(x.playtime))}</td><td style="text-align:center">${catalogDifficultyMeterHtml(x.difficulty)}</td><td style="text-align:center">${esc(x.genre||'')}</td><td style="text-align:center">${esc(x.status||'-')}</td><td style="text-align:center">${esc(x.note||'-')}</td><td style="text-align:center"><div class="actions" style="justify-content:center"><button class="icon-btn" data-edit="${x.id}">✎</button><button class="icon-btn" data-del="${x.id}">♲</button></div></td></tr>`;
   }).join('')||`<tr><td colspan="8">등록된 ${title}이 없습니다.</td></tr>`;
   const murderNoticeEditor=kind==='murder'?`<div class="catalog-admin-desc"><div class="catalog-admin-card-head"><label class="label">머더미스터리 이용수칙 · 공지 팝업</label><button class="btn" id="saveMurderNotice">버튼·공지 저장</button></div><p style="font-size:11px;color:var(--muted);line-height:1.55;margin:0 0 9px">공개 머더미스터리 페이지의 공지 버튼을 눌렀을 때 뜨는 별도 팝업입니다. 버튼 이름과 공지 내용을 각각 수정할 수 있습니다.</p><div style="margin-bottom:10px"><label class="label" style="font-size:11px">공지 버튼 이름</label><input id="murderNoticeButtonLabel" class="field" maxlength="30" placeholder="예: 이용수칙 · 공지 보기" value="${esc((data.settings&&data.settings.murder_notice_button_label)||'이용수칙 · 공지 보기')}"></div><div class="catalog-admin-desc-row"><textarea id="murderNotice" class="field" rows="7" placeholder="이용수칙, 플레이 안내, 주의사항 등을 입력하세요.">${esc((data.settings&&data.settings.murder_notice)||'')}</textarea></div><div class="error" id="murderNoticeErr"></div></div>`:'';
-  p.innerHTML=`<div class="${kind==='murder'?'murder-admin-editors':''}"><div class="catalog-admin-desc"><div class="catalog-admin-card-head"><label class="label">${title} 리스트 제목 아래 설명 문구</label><button class="btn" id="saveCatalogDesc">설명 저장</button></div><div class="catalog-admin-desc-row"><textarea id="catalogDesc" class="field" rows="2">${esc(currentDesc)}</textarea></div><div class="error" id="catalogDescErr"></div></div>${murderNoticeEditor}</div><div class="admin-tools"><div>${rows.length}개 등록됨</div><button class="btn primary" id="add">+ ${title} 추가</button></div><div class="table-wrap admin-catalog-table-wrap"><table class="table admin-catalog-table admin-catalog-${kind}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  // 추리게임만 '등록 건수 / 설명 편집 / 게임 추가'를 한 줄에 배치합니다.
+  // 보드게임·머더미스터리의 기존 HTML과 설정 저장 동작은 보존합니다.
+  const catalogTop=kind==='deduction'
+    ? `<div class="admin-tools deduction-catalog-toolbar">
+        <div class="deduction-catalog-count"><b>${rows.length}개</b> 등록됨</div>
+        <div class="deduction-catalog-description">
+          <label class="label" for="catalogDesc">추리게임 리스트 제목 아래 설명 문구</label>
+          <div class="deduction-catalog-description-row">
+            <textarea id="catalogDesc" class="field" rows="2" aria-label="추리게임 리스트 설명 문구">${esc(currentDesc)}</textarea>
+            <button class="btn" id="saveCatalogDesc" type="button">설명 저장</button>
+          </div>
+          <div class="error" id="catalogDescErr"></div>
+        </div>
+        <button class="btn primary deduction-catalog-add" id="add" type="button">+ ${title} 추가</button>
+      </div>`
+    : `<div class="${kind==='murder'?'murder-admin-editors':''}"><div class="catalog-admin-desc"><div class="catalog-admin-card-head"><label class="label">${title} 리스트 제목 아래 설명 문구</label><button class="btn" id="saveCatalogDesc">설명 저장</button></div><div class="catalog-admin-desc-row"><textarea id="catalogDesc" class="field" rows="2">${esc(currentDesc)}</textarea></div><div class="error" id="catalogDescErr"></div></div>${murderNoticeEditor}</div><div class="admin-tools"><div>${rows.length}개 등록됨</div><button class="btn primary" id="add">+ ${title} 추가</button></div>`;
+  p.innerHTML=`${catalogTop}<div class="table-wrap admin-catalog-table-wrap"><table class="table admin-catalog-table admin-catalog-${kind}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
   document.getElementById('saveCatalogDesc').onclick=async()=>{
     const btn=document.getElementById('saveCatalogDesc'),err=document.getElementById('catalogDescErr');
     btn.disabled=true;err.textContent='';
