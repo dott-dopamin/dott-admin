@@ -149,7 +149,7 @@ function renderAdmin(){
   const navGroups=[['운영 관리',['dashboard','stats','schedules','attendance']],['콘텐츠 관리',['notices','boardgame','murder','deduction','rentals']],['재무 · 설정',['accounting','settings']]];
   const titles={dashboard:['통합 대시보드','도트의 운영 현황을 한눈에 확인하세요.'],stats:['운영 통계','월별 벙 현황 · 회비 납부 · 최근 출석을 확인합니다.'],schedules:['일정 관리','예약 일정과 이용 현황을 관리합니다.'],attendance:['출석 관리','회원 활동 내역을 관리합니다.'],notices:['공지 관리','회원에게 표시할 공지사항을 관리합니다.'],boardgame:['보드게임','보유 게임과 소유주를 관리합니다.'],murder:['머더미스터리','시나리오 목록을 관리합니다.'],deduction:['추리게임','추리게임 목록을 관리합니다.'],rentals:['대여 관리','대여 현황과 반납을 관리합니다.'],accounting:['회비 · 회계','납부·지출·월 마감 내역을 관리합니다.'],settings:['관리자 설정','내 계정 · 홈페이지 문구 · 백업 · 운영진 권한을 관리합니다.']};
   const [pageTitle,pageDesc]=titles[tab]||titles.dashboard;
-  app.innerHTML=`${nav('admin')}<div class="admin-layout"><aside class="admin-sidebar"><div class="sidebar-label">DOTT WORKSPACE</div><div class="sidebar-nav">${navGroups.map(([group,ids])=>`<div class="nav-group"><div class="nav-group-title">${group}</div>${ids.map(id=>{const item=tabs.find(x=>x[0]===id);return `<button class="tab ${tab===id?'active':''}" data-tab="${id}">${item?.[1]||id}</button>`}).join('')}</div>`).join('')}</div><div class="sidebar-bottom"><span class="status-dot"></span> 공통 Supabase 연결</div></aside><main class="admin-wrap"><section class="admin-hero"><div><span class="eyebrow">DOTT / OPERATIONS</span><h1>${pageTitle}</h1><p>${pageDesc}</p></div><div class="toolbar">${tab==='deduction'?'<button class="btn" id="deductionDescriptionOpen" type="button">하단 설명문구</button>':tab==='boardgame'?'<button class="btn" id="boardgameDescriptionOpen" type="button">하단 설명문구</button>':''}<a class="btn" href="${esc(CFG.publicSiteUrl)}" target="_blank" rel="noopener noreferrer">↗ 회원 사이트</a><button class="btn" id="refreshData" type="button">↻ 새로고침</button><button class="btn" id="logout" type="button">로그아웃</button></div></section>${loadWarning}<div id="panel"></div></main></div>${footer()}`;
+  app.innerHTML=`${nav('admin')}<div class="admin-layout"><aside class="admin-sidebar"><div class="sidebar-label">DOTT WORKSPACE</div><div class="sidebar-nav">${navGroups.map(([group,ids])=>`<div class="nav-group"><div class="nav-group-title">${group}</div>${ids.map(id=>{const item=tabs.find(x=>x[0]===id);return `<button class="tab ${tab===id?'active':''}" data-tab="${id}">${item?.[1]||id}</button>`}).join('')}</div>`).join('')}</div><div class="sidebar-bottom"><span class="status-dot"></span> 공통 Supabase 연결</div></aside><main class="admin-wrap"><section class="admin-hero"><div><span class="eyebrow">DOTT / OPERATIONS</span><h1>${pageTitle}</h1><p>${pageDesc}</p></div><div class="toolbar">${tab==='deduction'?'<button class="btn" id="deductionDescriptionOpen" type="button">하단 설명문구</button>':tab==='boardgame'?'<button class="btn" id="boardgameDescriptionOpen" type="button">하단 설명문구</button>':tab==='murder'?'<button class="btn" id="murderDescriptionOpen" type="button">하단 설명문구</button><button class="btn" id="murderRulesOpen" type="button">이용수칙</button>':''}<a class="btn" href="${esc(CFG.publicSiteUrl)}" target="_blank" rel="noopener noreferrer">↗ 회원 사이트</a><button class="btn" id="refreshData" type="button">↻ 새로고침</button><button class="btn" id="logout" type="button">로그아웃</button></div></section>${loadWarning}<div id="panel"></div></main></div>${footer()}`;
   // app.innerHTML로 메뉴 DOM이 교체되므로 새 메뉴에 기존 가로 위치를 복원합니다.
   const sidebarNav=document.querySelector('.dott-admin .admin-sidebar .sidebar-nav');
   if(sidebarNav)sidebarNav.scrollLeft=sidebarNavScrollLeft;
@@ -157,6 +157,10 @@ function renderAdmin(){
   document.getElementById('refreshData').onclick=async()=>{if(startupDataPending)return;const btn=document.getElementById('refreshData');btn.disabled=true;btn.textContent='불러오는 중…';try{await loadAll();renderAdmin();toast('최신 데이터로 새로고침했습니다.')}catch(e){alert(e.message||e);btn.disabled=false}};
   if(tab==='deduction')document.getElementById('deductionDescriptionOpen').onclick=()=>deductionDescriptionModal();
   if(tab==='boardgame')document.getElementById('boardgameDescriptionOpen').onclick=()=>boardgameDescriptionModal();
+  if(tab==='murder'){
+    document.getElementById('murderDescriptionOpen').onclick=()=>murderDescriptionModal();
+    document.getElementById('murderRulesOpen').onclick=()=>murderRulesModal();
+  }
   document.getElementById('logout').onclick=async()=>{startupCycle++;startupDataPending=false;startupPendingKeys.clear();await DOTT_DB.signOut();dottAdminRole=null;dottAdminEmail='';renderLogin()};
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;renderAdmin()});
   renderPanel();
@@ -1084,11 +1088,49 @@ function boardgameDescriptionModal(){
   backdrop.querySelector('#boardgameDescriptionValue')?.focus();
 }
 
+function murderDescriptionModal(){
+  const fallback='보유 중인 머더미스터리 시나리오를 한눈에 확인하세요.';
+  const description=data.settings?.murder_description ?? fallback;
+  showModal('하단 설명문구',`<div class="deduction-description-form">
+    <label class="label" for="murderDescriptionValue">머더미스터리 리스트 제목 아래에 표시되는 설명</label>
+    <textarea class="field" id="murderDescriptionValue" rows="5" placeholder="회원에게 보여줄 설명을 입력하세요.">${esc(description)}</textarea>
+    <p>줄바꿈도 유지됩니다. 저장하면 회원용 머더미스터리 목록에 반영됩니다.</p>
+  </div>`,async modal=>{
+    const value=modal.querySelector('#murderDescriptionValue').value.trim();
+    data.settings=await DOTT_DB.saveSettings({murder_description:value});
+    toast('머더미스터리 하단 설명문구를 저장했습니다.');
+  });
+  const backdrop=document.getElementById('modal');
+  backdrop.querySelector('.modal')?.classList.add('deduction-description-modal');
+  backdrop.querySelector('#murderDescriptionValue')?.focus();
+}
+
+function murderRulesModal(){
+  // Preserve the existing member-facing notice button label and notice body fields.
+  const label=data.settings?.murder_notice_button_label||'이용수칙 · 공지 보기';
+  const notice=data.settings?.murder_notice||'';
+  showModal('이용수칙',`<div class="deduction-description-form murder-rules-form">
+    <label class="label" for="murderRulesButtonLabel">회원 페이지 공지 버튼 이름</label>
+    <input class="field murder-rules-button-name" id="murderRulesButtonLabel" maxlength="30" placeholder="예: 이용수칙 · 공지 보기" value="${esc(label)}">
+    <label class="label murder-rules-text-label" for="murderRulesContent">이용수칙 · 공지 내용</label>
+    <textarea class="field" id="murderRulesContent" rows="7" placeholder="이용수칙, 플레이 안내, 주의사항 등을 입력하세요.">${esc(notice)}</textarea>
+    <p>회원용 머더미스터리 페이지의 공지 버튼 이름과 팝업 내용을 함께 저장합니다.</p>
+  </div>`,async modal=>{
+    const buttonLabel=modal.querySelector('#murderRulesButtonLabel').value.trim()||'이용수칙 · 공지 보기';
+    const content=modal.querySelector('#murderRulesContent').value.trim();
+    data.settings=await DOTT_DB.saveSettings({
+      murder_notice_button_label:buttonLabel,
+      murder_notice:content
+    });
+    toast('머더미스터리 이용수칙과 공지 버튼 이름을 저장했습니다.');
+  });
+  const backdrop=document.getElementById('modal');
+  backdrop.querySelector('.modal')?.classList.add('deduction-description-modal');
+  backdrop.querySelector('#murderRulesContent')?.focus();
+}
+
 function catalogPanel(p,kind){
   const title={boardgame:'보드게임',murder:'머더미스터리',deduction:'추리게임'}[kind];
-  const descKey={boardgame:'boardgame_description',murder:'murder_description',deduction:'deduction_description'}[kind];
-  const defaultDesc={boardgame:'도트에 있는 보드게임을 검색하고 인원·난이도·장르별로 골라보세요.',murder:'보유 중인 머더미스터리 시나리오를 한눈에 확인하세요.',deduction:'추리·사건 해결형 게임 보유 목록을 확인하세요.'}[kind];
-  const currentDesc=(data.settings&&data.settings[descKey])||defaultDesc;
   const rows=data[kind];
   const head=kind==='murder'
     ? '<th style="text-align:center">게임명</th><th style="text-align:center">인원</th><th style="text-align:center">시간</th><th style="text-align:center">난이도</th><th style="text-align:center">상태 및 위치</th><th style="text-align:center">소유주</th><th style="text-align:center">비고</th><th style="text-align:center">관리</th>'
@@ -1102,27 +1144,9 @@ function catalogPanel(p,kind){
     const expansionBadge=kind==='boardgame'&&x.is_expansion?'<span class="boardgame-expansion-badge">확장</span>':'';
     return `<tr><td style="text-align:left"><b>${esc(x.name)}</b>${expansionBadge}</td><td style="text-align:center">${x.min_players||'?'}~${x.max_players||'?'}인</td><td style="text-align:center">${esc(catalogPlaytimeLabel(x.playtime))}</td><td style="text-align:center">${catalogDifficultyMeterHtml(x.difficulty)}</td><td style="text-align:center">${esc(x.genre||'')}</td><td style="text-align:center">${esc(x.status||'-')}</td><td style="text-align:center">${esc(x.note||'-')}</td><td style="text-align:center"><div class="actions" style="justify-content:center"><button class="icon-btn" data-edit="${x.id}">✎</button><button class="icon-btn" data-del="${x.id}">♲</button></div></td></tr>`;
   }).join('')||`<tr><td colspan="8">등록된 ${title}이 없습니다.</td></tr>`;
-  const murderNoticeEditor=kind==='murder'?`<div class="catalog-admin-desc"><div class="catalog-admin-card-head"><label class="label">머더미스터리 이용수칙 · 공지 팝업</label><button class="btn" id="saveMurderNotice">버튼·공지 저장</button></div><p style="font-size:11px;color:var(--muted);line-height:1.55;margin:0 0 9px">공개 머더미스터리 페이지의 공지 버튼을 눌렀을 때 뜨는 별도 팝업입니다. 버튼 이름과 공지 내용을 각각 수정할 수 있습니다.</p><div style="margin-bottom:10px"><label class="label" style="font-size:11px">공지 버튼 이름</label><input id="murderNoticeButtonLabel" class="field" maxlength="30" placeholder="예: 이용수칙 · 공지 보기" value="${esc((data.settings&&data.settings.murder_notice_button_label)||'이용수칙 · 공지 보기')}"></div><div class="catalog-admin-desc-row"><textarea id="murderNotice" class="field" rows="7" placeholder="이용수칙, 플레이 안내, 주의사항 등을 입력하세요.">${esc((data.settings&&data.settings.murder_notice)||'')}</textarea></div><div class="error" id="murderNoticeErr"></div></div>`:'';
-  p.innerHTML=`${kind==='deduction'||kind==='boardgame'?'':`<div class="${kind==='murder'?'murder-admin-editors':''}"><div class="catalog-admin-desc"><div class="catalog-admin-card-head"><label class="label">${title} 리스트 제목 아래 설명 문구</label><button class="btn" id="saveCatalogDesc">설명 저장</button></div><div class="catalog-admin-desc-row"><textarea id="catalogDesc" class="field" rows="2">${esc(currentDesc)}</textarea></div><div class="error" id="catalogDescErr"></div></div>${murderNoticeEditor}</div>`}<div class="admin-tools"><div>${rows.length}개 등록됨</div><button class="btn primary" id="add">+ ${title} 추가</button></div><div class="table-wrap admin-catalog-table-wrap"><table class="table admin-catalog-table admin-catalog-${kind}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
-  if(kind!=='deduction'&&kind!=='boardgame')document.getElementById('saveCatalogDesc').onclick=async()=>{
-    const btn=document.getElementById('saveCatalogDesc'),err=document.getElementById('catalogDescErr');
-    btn.disabled=true;err.textContent='';
-    try{
-      data.settings=await DOTT_DB.saveSettings({[descKey]:document.getElementById('catalogDesc').value.trim()});
-      toast(`${title} 설명을 저장했습니다.`);
-    }catch(e){err.textContent=(e.message||e)+' — add-catalog-descriptions.sql을 먼저 실행해 주세요.'}
-    finally{btn.disabled=false}
-  };
-  if(kind==='murder')document.getElementById('saveMurderNotice').onclick=async()=>{
-    const btn=document.getElementById('saveMurderNotice'),err=document.getElementById('murderNoticeErr');
-    btn.disabled=true;err.textContent='';
-    try{
-      const label=document.getElementById('murderNoticeButtonLabel').value.trim()||'이용수칙 · 공지 보기';
-      data.settings=await DOTT_DB.saveSettings({murder_notice_button_label:label,murder_notice:document.getElementById('murderNotice').value.trim()});
-      toast('공지 버튼 이름과 내용을 저장했습니다.');
-    }catch(e){err.textContent=(e.message||e)+' — add-murder-notice-button-label.sql을 Supabase에서 한 번 실행해 주세요.'}
-    finally{btn.disabled=false}
-  };
+  // All three catalog descriptions are now edited from the common page toolbar.
+  // Murder notice label/content are edited through their own compact popup.
+  p.innerHTML=`<div class="admin-tools"><div>${rows.length}개 등록됨</div><button class="btn primary" id="add">+ ${title} 추가</button></div><div class="table-wrap admin-catalog-table-wrap"><table class="table admin-catalog-table admin-catalog-${kind}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
   document.getElementById('add').onclick=()=>catalogModal({},kind);
   wireRows('catalog_items',x=>catalogModal(x,kind),kind);
 }
