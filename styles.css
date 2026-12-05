@@ -1400,6 +1400,15 @@ body.murder-notice-open{overflow:hidden}
 .rental-section-head span{color:var(--muted);font-size:12px}
 .rental-table th,.rental-table td{text-align:center}
 .rental-table td:first-child{text-align:left}
+/* DOTT ADMIN v2026.12.05 · 대여중/대여 이력 PC 열 너비 통일 (모바일 기존 설정 유지) */
+@media(min-width:701px){
+  .rental-section .rental-table{width:100%;table-layout:fixed}
+  .rental-section .rental-table th:nth-child(1),.rental-section .rental-table td:nth-child(1){width:40%}
+  .rental-section .rental-table th:nth-child(2),.rental-section .rental-table td:nth-child(2){width:13%}
+  .rental-section .rental-table th:nth-child(3),.rental-section .rental-table td:nth-child(3){width:15%}
+  .rental-section .rental-table th:nth-child(4),.rental-section .rental-table td:nth-child(4){width:15%}
+  .rental-section .rental-table th:nth-child(5),.rental-section .rental-table td:nth-child(5){width:17%}
+}
 .rental-status{display:inline-flex;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:800}
 .rental-active{background:#fff3cd;color:#856404}
 .rental-done{background:#eef1f4;color:#59636e}
