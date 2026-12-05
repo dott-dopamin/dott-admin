@@ -875,3 +875,26 @@ html:has(body.dott-admin){background:#f2f5fa}
   .dott-admin .modal.deduction-description-modal{width:100%;}
   .dott-admin .deduction-description-form textarea.field{min-height:118px;}
 }
+
+
+/* DOTT ADMIN · murder mystery rules popup fields (2026-12-05) */
+.dott-admin .murder-rules-form .murder-rules-button-name{
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  padding:10px 12px;
+  font-size:13px;
+}
+.dott-admin .murder-rules-form .murder-rules-text-label{
+  margin-top:16px;
+}
+.dott-admin .murder-rules-form textarea.field{
+  min-height:156px;
+}
+@media(max-width:560px){
+  .dott-admin .murder-rules-form textarea.field{
+    min-height:136px;
+  }
+}
