@@ -88,7 +88,7 @@ function isMovedStatus(v){return v==='이동'||v==='moved'}
 function scheduleStatusLabel(v){return isCancelledStatus(v)?'취소':isMovedStatus(v)?'이동':'예약'}
 function nav(active='calendar'){
   if(active==='admin'){
-    return `<header class="topbar admin-topbar"><a class="brand" href="index.html"><span class="brand-mark">D</span><span><strong>DOTT ADMIN</strong><small>도파민 운영진 관리실</small></span></a><span class="admin-top-hint">INTERNAL MANAGEMENT</span><a class="admin-link" href="${esc(CFG.publicSiteUrl)}" target="_blank" rel="noopener noreferrer">↗ 회원 사이트</a></header>`;
+    return `<header class="topbar admin-topbar"><a class="brand" href="index.html"><span class="brand-mark">D</span><span><strong>DOTT ADMIN</strong><small>도파민 운영진 관리실</small></span></a><span class="admin-top-hint">INTERNAL MANAGEMENT</span></header>`;
   }
   return `<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">D</span><span><strong>${esc(CFG.siteTitle)}</strong><small>${esc(CFG.siteSubtitle)}</small></span></a><nav class="nav">
     <a class="${active==='calendar'?'active':''}" href="index.html">예약 캘린더</a>
